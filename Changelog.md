@@ -2,6 +2,22 @@
 
 ---
 
+## Unreleased — [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92), opened June 30, 2026 (not yet merged)
+
+Bundles three things: lands a SIP-protocol feature backport that had been prepared in May but never merged; relicenses MIT → Apache 2.0 (original MIT notice preserved in `LICENSE-MIT`, not erased); and ports a vendor-agnostic media-anchor architecture from the project's commercial sibling.
+
+**Now shipped (was the unmerged backport, landed in this PR):**
+- Call parking (orbits `700`-`709`), paging zones (`980`-`989`), BLF/presence (`SUBSCRIBE`/`NOTIFY`), RFC 4028 session timers, RFC 3311 `UPDATE`, RFC 3261 §17 retransmit layer.
+
+**New, opt-in, not wired into call routing:**
+- `AnchorClient`/`MediaBridge`/`TelephonyProvider` — bridge a call to an external audio system; ships with only a `Loopback` reference, no vendor connector.
+- `MixBus` — N-way conference audio mixer, tested standalone.
+- See [Architecture](Architecture#anchored-media-opt-in) for what this does and doesn't do yet.
+
+**Repo hygiene:** five GitHub issues (#83, #86-89) that had leaked a private commercial connector's implementation detail were closed and redacted; the `3cx` label was removed.
+
+---
+
 ## v1.2.0 — June 4, 2026
 
 **Released by:** github-actions (automated CI/CD)

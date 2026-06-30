@@ -57,6 +57,10 @@ A per-source-IP token bucket:
 - **Sustained rate:** ~20 packets/second per source IP
 - **In-memory bucket storage:** capped to prevent memory exhaustion from many unique attacking IPs
 
+## Anchored Media and the Threat Model (opt-in, pending [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92))
+
+The `AnchorClient`/`MediaBridge` extension point (see [Architecture](Architecture#anchored-media-opt-in)) does not change the default threat model — it ships unwired, and the only included implementation (`Loopback`) doesn't touch the network. If a fork wires it into call routing with a real connector, that connector inherits whatever credentials/trust the fork configures (see `TelephonyApiConfig`'s secret-handling notes in source) — that's the fork's threat model to own, not this repo's.
+
 ## Resolved Security Fixes (Historical)
 
 | Fix | Description |

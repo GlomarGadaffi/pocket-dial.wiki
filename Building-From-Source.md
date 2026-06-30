@@ -2,7 +2,7 @@
 
 | Build path | When to use |
 |---|---|
-| ESP-IDF v5.3 | Production firmware for any supported ESP32 board |
+| ESP-IDF v5.1 - v6.0.1 | Production firmware for any supported ESP32 board |
 | Arduino IDE | If you prefer Arduino over ESP-IDF |
 | Desktop CMake | Running the SIP engine on Linux, macOS, or Windows for testing or CI |
 
@@ -67,7 +67,7 @@ git clone https://github.com/GlomarGadaffi/pocket-dial.git
 cd pocket-dial
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-./build/pocket-dial
+./build/SipServer --ip 127.0.0.1 --port 5060 --web 8080
 ```
 
 ### Windows
@@ -75,7 +75,7 @@ cmake --build build
 ```powershell
 cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
-.\build\Release\pocket-dial.exe
+.\build\Release\SipServer.exe --ip 127.0.0.1 --port 5060 --web 8080
 ```
 
 ### Office-tier pool sizes for desktop testing

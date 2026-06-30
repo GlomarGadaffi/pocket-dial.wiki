@@ -2,7 +2,7 @@
 
 **Pocket-Dial** is a self-contained, enterprise-capable SIP PBX that runs on a ~$10 ESP32-S3 microcontroller. It implements the full SIP signaling stack in C++17, routes peer-to-peer RTP audio between clients without server-side transcoding, and ships a retro CGA-style touchscreen and web dashboard — all from firmware that fits on a commodity microcontroller.
 
-**Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026
+**Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026. A newer pre-release, [v1.3.0-pre-alpha](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0-pre-alpha) (June 24), adds call parking, paging zones, BLF/presence, session timers, and hold/resume. [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) (open) adds a vendor-agnostic anchored-media extension point and relicenses the project to Apache 2.0 — see [Architecture](Architecture) and [Changelog](Changelog).
 
 ---
 
@@ -43,7 +43,7 @@
 | **Max concurrent calls (default)** | 8 simultaneous sessions |
 | **Audio** | Peer-to-peer RTP — server never touches the audio stream |
 | **Codecs enforced** | G.711 (µ-law / a-law) via SDP stripping |
-| **License** | MIT |
+| **License** | Apache 2.0 (originally forked from BarGabriel/SipServer, MIT — see [LICENSE-MIT](https://github.com/GlomarGadaffi/pocket-dial/blob/main/LICENSE-MIT)) — pending [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92); MIT on the current `main` |
 
 ---
 

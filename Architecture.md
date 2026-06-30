@@ -1,6 +1,6 @@
 # Architecture
 
-Pocket-Dial is a **signaling-only** SIP server. It handles the control plane — REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS — but it never sees, touches, or buffers audio. Once two endpoints complete SDP offer/answer exchange, they stream G.711 RTP audio directly to each other. The ESP32 is not in the audio path.
+Pocket-Dial's default call path is a **signaling-only** SIP server. It handles the control plane — REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, REFER, UPDATE, SUBSCRIBE — but it never sees, touches, or buffers audio for an ordinary call. Once two endpoints complete SDP offer/answer exchange, they stream G.711 RTP audio directly to each other. The ESP32 is not in the audio path for ordinary calls. (See [Anchored Media](#anchored-media-opt-in) below for the opt-in exception, pending [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92).)
 
 ## SIP Methods Supported
 
@@ -32,6 +32,20 @@ Pocket-Dial is a **signaling-only** SIP server. It handles the control plane —
 |---|---|
 | `777` | Echo test. Uses zero-media-processing SDP loopback — the callee's own IP:port is reflected back as the RTP destination. No audio is processed by the server. |
 | `999` | Broadcast intercom. The server forks the INVITE to every registered extension in parallel and injects `Auto-Answer: 1`. Each page target receives one `Session` slot. |
+| `700`–`709` | Call parking. Park an active call to a free orbit slot; any extension retrieves it by dialing the orbit number (fresh peer-to-peer SDP offer/answer — no media bridge needed). Ring-back on timeout. |
+| `980`–`989` | Paging zones. Named subsets of `999` — pages only the zone's configured member list. |
+
+## Call Control Beyond Basic Routing
+
+Blind transfer (`REFER`, RFC 3515), attended transfer, hold/resume (re-INVITE + RFC 3311 `UPDATE`), session timers (RFC 4028), and BLF/presence (`SUBSCRIBE`/`NOTIFY`, RFC 6665, RFC 4235 `dialog-info+xml`) are all implemented in `RequestsHandler` — none of them touch media; they're pure signaling-state machinery on top of the existing `Session` pool.
+
+## Anchored Media (opt-in)
+
+> **Status:** pending [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92), not yet on `main`.
+
+`src/SIP/AnchorClient.hpp` defines an interface for bridging a call to an external audio system (a SIP trunk, a recording server, an AI voice pipeline — anything that can consume/produce G.711 PCM). `MediaBridge` is the RTP↔`AnchorClient` glue; `TelephonyProvider`/`TelephonyApiConfig` are a registry/credential-table for selecting which `AnchorClient` implementation runs. `MixBus` is a separate, tested N-way audio mixer (int32 accumulate, saturate exactly once — see the worked math in the PR's `docs/CONFERENCE_MIXER.md`).
+
+**None of this ships wired into call routing.** Pocket-Dial includes only a `Loopback` reference `AnchorClient` (echoes audio back — a smoke test and a template). Deciding *when* a dialed number should route to an anchor instead of a local extension is left to whoever implements their own `AnchorClient` — that's deliberate: it's PSTN/trunk-origination policy, not generic architecture, and stays out of this public repo by design (see `ISSUES.md` Non-Goals in the source tree).
 
 ## FreeRTOS Task Layout
 

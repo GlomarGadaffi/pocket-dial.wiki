@@ -1,6 +1,13 @@
 # API Reference
 
-The HTTP dashboard runs on port 80 at the device's IP (`192.168.4.1` on SoftAP, or DHCP-assigned on Ethernet). All endpoints are unauthenticated by default — see [Security](Security).
+The HTTP dashboard runs on port 80 at the device's IP (`192.168.4.1` on SoftAP, or DHCP-assigned on Ethernet) — `8080` on the desktop build via `--web`. All endpoints are unauthenticated by default — see [Security](Security).
+
+> **This page is a high-level summary.** The repo's `docs/API.md` is the maintained, detailed
+> spec (request/response schemas, CSRF/same-origin rules, captive-portal redirect behavior) and
+> is the source of truth if this page and the code disagree. It also doesn't yet catalog every
+> endpoint the dashboard exposes — DND, call-forwarding, ring-group, and call-park management
+> all have HTTP routes per `CLAUDE.md`'s description of the dashboard query API, not yet written
+> up here in detail.
 
 ---
 

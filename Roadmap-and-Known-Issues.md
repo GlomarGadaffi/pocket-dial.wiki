@@ -1,10 +1,14 @@
 # Roadmap and Known Issues
 
-**Last updated:** June 4, 2026
+**Last updated:** June 30, 2026
 
 ---
 
 ## Open Issues
+
+### [#82](https://github.com/GlomarGadaffi/pocket-dial/issues/82) — ARM Linux port + Orbic RC400L installer target (via EFF rayhunter)
+
+### [#81](https://github.com/GlomarGadaffi/pocket-dial/issues/81) — Zero-Allocation Network Ingestion (UdpServer Refactor)
 
 ### [#78](https://github.com/GlomarGadaffi/pocket-dial/issues/78) — Raise `CONFIG_LWIP_UDP_RECVMBOX_SIZE` to absorb SIP signaling bursts
 
@@ -81,6 +85,20 @@ Add `trace on` / `trace off` commands to stream raw SIP packets to the CGA-style
 
 Add `GET /api/pcap` to download a buffer of recent SIP packets in standard PCAP format.
 
+### `ISSUES.md` #68 / #69 — Directed call pickup, dial-plan/hunt-group generalization
+
+Tracked in the repo's `ISSUES.md` (the architectural roadmap document, distinct from this GitHub Issues list). Signaling-only, no server media needed.
+
+### `ISSUES.md` #75 — Wire `MixBus` into `MediaBridge` for local N-way conferencing
+
+The conference mixer (see [Architecture](Architecture#anchored-media-opt-in)) is implemented and tested but not wired into a call path yet. Unlike the anchor-routing question, this one needs no external vendor/anchor at all — handset legs alone are enough ports — so it's legitimately in-scope future work here.
+
+---
+
+## Note: five issues redacted (2026-06-30)
+
+Issues #83, #86, #87, #88, #89 tracked work on a private commercial SIP-trunk connector and contained that connector's implementation detail (protocol specifics, internal function names) in a public repo. They've been closed and their titles/bodies redacted. See `ISSUES.md` Non-Goals for the current scope boundary — this repo doesn't carry vendor-specific connector work.
+
 ---
 
 ## Resolved Issues (Historical)
@@ -95,3 +113,10 @@ Add `GET /api/pcap` to download a buffer of recent SIP packets in standard PCAP 
 | AOR input validation | Address-of-Record fields validated against injection |
 | Rate-limit memory cap | Bounded in-memory per-IP bucket storage |
 | SIP header scoping | Header search restricted to prevent SDP body mutation |
+| Call parking (orbits `700`-`709`) | Park/retrieve/ring-back, peer-to-peer SDP-swap on retrieve, no media bridge |
+| Paging zones (`980`-`989`) | Named subsets of the `999` all-page |
+| BLF/presence | `SUBSCRIBE`/`NOTIFY`, RFC 4235 `dialog-info+xml`, bounded subscription table |
+| Session timers | RFC 4028, server-as-refresher |
+| Hold/resume | Re-INVITE + RFC 3311 `UPDATE`, CDR talk-time preserved across hold |
+| Digest authentication | Learn-mode TOFU → digest-enforced per-extension policy |
+| SSH sysop terminal | ANSI TUI over SSH (wolfSSH / littlessh depending on transport) |
