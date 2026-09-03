@@ -63,15 +63,17 @@ cmake -B build -S . -DCMAKE_BUILD_TYPE=Release \
 
 ## lwIP UDP Buffer Tuning
 
-> **Active issue:** [#78](https://github.com/GlomarGadaffi/pocket-dial/issues/78)
+> **Fixed** — [#78](https://github.com/GlomarGadaffi/pocket-dial/issues/78). No longer a workaround you have to apply yourself.
 
-The default `CONFIG_LWIP_UDP_RECVMBOX_SIZE` is 6. When 30+ simultaneous REGISTER packets arrive, the queue overruns and packets are dropped.
+The ESP-IDF default `CONFIG_LWIP_UDP_RECVMBOX_SIZE` is 6. When 30+ simultaneous REGISTER packets arrive the queue overruns and packets are dropped at the lwIP layer, before the SIP task ever sees them — 30 parallel REGISTERs measured zero responses, while the same REGISTER sent singly succeeded.
 
-**Workaround:** Add to `sdkconfig.defaults`:
+`sdkconfig.defaults` now ships:
 
 ```
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
 CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=32
 ```
 
-RAM cost: negligible (~128 B).
+RAM cost: a few KB, against roughly 200 KB free internal RAM on a standard board.
+
+> **The constrained profile deliberately keeps 6.** `sdkconfig.defaults.esp32_constrained` (4 MB flash, no PSRAM) is layered on top of this file and holds the IDF default, so a constrained build still needs the burst behavior taken into account.

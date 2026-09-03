@@ -1,18 +1,78 @@
 # Changelog
 
+> **Releases lag `main` substantially.** The newest tag is `v1.3.0-pre-alpha` (June 24, 2026). Everything in the two "unreleased" sections below is either on `main` or on an open branch, and **none of it is in a published release**.
+
 ---
 
-## Unreleased — [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92), opened June 30, 2026 (not yet merged)
+## Unreleased — branch `feat/ap-wpa2-and-web-hardening` (not yet merged, September 2026)
 
-Bundles three things: lands a SIP-protocol feature backport that had been prepared in May but never merged; relicenses MIT → Apache 2.0 (original MIT notice preserved in `LICENSE-MIT`, not erased); and ports a vendor-agnostic media-anchor architecture from the project's commercial sibling.
+Web-plane and link-layer hardening. Nothing here is on `main` yet.
+
+**SoftAP WPA2 (opt-in, default off)**
+- `WIFI_AUTH_WPA2_PSK` on the standalone access point, behind the NVS flag `ap_secure`. **Defaults to off** so a firmware update cannot strand a deployed fleet — turning it on forces every associated phone to be re-paired, which is an operator decision, not an update's.
+- Per-device passphrase generated from `esp_random()`: 20 characters over an alphabet with no ambiguous glyphs (no `0`/`O`, `1`/`I`/`L`, `U`), so it survives being read off a small screen. Surfaced on the LVGL display, over serial, in the dashboard, and settable at flash time.
+- New `GET`/`POST /api/ap-security` (session-gated; the `GET` returns the passphrase in clear because on a headless build there is no other way to read it). The radio is deliberately not restarted on save — that would lose the response and tear down live calls.
+- Retires a real bug: the captive-portal onboarding AP was already WPA2 but used a hardcoded `"12345678"` PSK, identical on every unit and published in a public repo. Anyone capturing the handshake could derive the key.
+
+**Web request hardening**
+- **Per-session CSRF token.** 128 bits, minted with the session, rendered into the dashboard document and returned from login as `"csrf"`, never set as a cookie. Every mutating request must echo it in an `X-CSRF` header. This closes the gap the `Origin` check leaves open by design for `curl` and native clients.
+- **Security response headers** on every response: CSP, `X-Frame-Options: DENY`, `nosniff`, `no-store`, `Referrer-Policy: same-origin`. Deliberately **no HSTS** — the dashboard is plain HTTP on a LAN appliance and pinning it would make the device permanently unreachable over `http://`.
+- **The auth gate was centralised** into `HttpServer::requireAdmin()`, which closed two live holes: `/api/configuring` had no gate at all, and `/api/pcap` / `/api/trace` / `/api/diagnostics/pcap` had no same-origin check while serving raw SIP bytes including `Authorization` digest headers.
+
+**Brute-force lockout fixed**
+- The lockout used to zero its own counter the moment it engaged, handing an attacker a fresh budget of 5 guesses every cooldown — roughly 5 guesses/minute forever, which walks a 4-digit PIN in about a day and a half. The trip count now survives the cooldown and each lockout doubles, capped at 16 minutes; only a correct PIN clears it.
+- Failures are now counted **per client address** (8 LRU buckets), so one guesser cannot lock out the legitimate admin. Because source addresses are spoofable on a shared link, an **aggregate backstop** counter (20 consecutive failures, same doubling) runs across all clients so spoofing cannot buy an unbounded guess rate.
+
+**Registrar mode is finally reachable**
+- Until now `setRegistrarMode()` was called from **tests only**. No HTTP endpoint, no dashboard control, nothing in production ever wrote `reg_mode` — so every device came up in the compiled-in `open` default and stayed there, and all the digest-auth, Learn-mode and MAC-lock machinery was real, tested, and unreachable. (`POCKETDIAL_OPEN_REGISTRAR` is `#define`d unconditionally in `RequestsHandler.hpp`, so a `-U` on the compiler command line could not change it either.)
+- New `GET /api/registrar` — `{attached, mode, devices:[{mac, extension, state, online}]}`. `attached:false` is a normal transient state on a device whose SIP engine is not bound yet, reported honestly rather than guessing a mode.
+- New `POST /api/registrar` — `mode=open|learn|secure`. Switching to `secure` with **no** extension yet secured returns `409` unless `confirm=LOCKOUT`, because that transition rejects every phone at once and leaves the operator no working handset. Mirrors `/api/factory-reset`'s `confirm=ERASE`.
+- New `POST /api/registrar/device` — `action=secure|forget`, `target=<12-hex MAC or extension>`; `404` when nothing matches.
+- New dashboard panel, *Extension Registration & Onboarding*: mode selector plus the adopted roster with per-device Secure / Forget.
+- All three are same-origin + session gated, with `X-CSRF` on the two mutating ones.
+- **Closable, not closed:** the shipped default is still `open`, so this protects deployments that actually switch. The MAC lock is learned from the ARP table and is spoofable on a hostile L2 — defence in depth alongside digest auth, not a substitute for it.
+
+**Flash-time configuration**
+- New `cfgseed` partition and a corresponding opt-in panel in the browser flasher, for configuring Wi-Fi mode, AP security, and registrar mode at install time. Off by default, with a *Leave as is* position on every control, so reflashing a configured board never clobbers its passphrase.
+- The `regMode` field (byte 13, flag bit 5) is the **only** way to set the registrar mode on a headless board before first boot. `kSeedVersion` was deliberately **not** bumped: every reader ignores flags it does not recognise, so old firmware skips the field and applies the rest while new firmware leaves `reg_mode` alone when the bit is clear. Bumping the version would instead have made older firmware reject the whole record.
+
+See [Security](Security) for the operator-facing version.
+
+---
+
+## Unreleased — on `main`, in no release yet
+
+Merged since `v1.3.0-pre-alpha` and absent from every published build:
+
+| Change | Notes |
+|---|---|
+| SIP digest authentication + Learn mode | RFC 2617 MD5 `qop=auth` challenge on `REGISTER`; runtime registrar modes `open`/`learn`/`secure`; MAC-keyed trust-on-first-use adoption. `open` remains the shipped default. On `main` there is still **no way to change the mode** — the control surface that fixes that is on the unmerged branch above |
+| Admin PIN + server-side session | Salted, iterated SHA-256 (50k rounds); `pd_session` cookie, HttpOnly, `SameSite=Strict`, 30-minute sliding expiry |
+| Dark-by-default HTTP admin plane | The listen socket is not bound on a provisioned device except inside a bounded window opened by a DTMF star-code, provisioning grace, or an authenticated keep-alive |
+| SSH sysop terminal **removed** | `SshServer`/`Tui` and the wolfSSH transport were deleted rather than hardened — a second admin surface with no comparable auth discipline. HTTP is now the only admin surface |
+| OTA | Dual-slot `ota_0`/`ota_1`, streaming upload, mark-valid-on-healthy-boot rollback. Images are **unsigned** |
+| Browser flasher | Web Serial installer on GitHub Pages (#126) |
+| Server-mixed conference | `MixBus` wired into `MediaBridge`, dialable as extension `888` (#75/#124) |
+| Dial plan | Bounded pattern → action table generalizing ring groups (#69/#123) |
+| Directed and group call pickup | `**<ext>` and `*8` (#68/#125) |
+| PCAP / live SIP trace | `GET /api/pcap`, `/api/diagnostics/pcap`, `/api/trace` (#32/#33) |
+| Zero-touch provisioning | `GET /config/<mac>.cfg` Yealink renderer (#35) |
+
+Also open and unmerged, on `feat/sdp-negotiation-invite-auth`: the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay, motivated by the UNISOC T612 VoLTE RCE) and a Secure-mode **INVITE** challenge.
+
+---
+
+## [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) — merged (opened June 30, 2026)
+
+Bundled three things: landed a SIP-protocol feature backport that had been prepared in May but never merged; relicensed MIT → Apache 2.0 (original MIT notice preserved in `LICENSE-MIT`, not erased); and ported a vendor-agnostic media-anchor architecture from the project's commercial sibling.
 
 **Now shipped (was the unmerged backport, landed in this PR):**
 - Call parking (orbits `700`-`709`), paging zones (`980`-`989`), BLF/presence (`SUBSCRIBE`/`NOTIFY`), RFC 4028 session timers, RFC 3311 `UPDATE`, RFC 3261 §17 retransmit layer.
 
-**New, opt-in, not wired into call routing:**
-- `AnchorClient`/`MediaBridge`/`TelephonyProvider` — bridge a call to an external audio system; ships with only a `Loopback` reference, no vendor connector.
-- `MixBus` — N-way conference audio mixer, tested standalone.
-- See [Architecture](Architecture#anchored-media-opt-in) for what this does and doesn't do yet.
+**New, opt-in:**
+- `AnchorClient`/`MediaBridge`/`TelephonyProvider` — bridge a call to an external audio system; ships with only a `Loopback` reference, no vendor connector, and still **not wired into call routing**.
+- `MixBus` — N-way conference audio mixer, tested standalone. *Since wired into `MediaBridge` and dialable as extension `888` (#75/#124) — see the on-`main` section above.*
+- See [Architecture](Architecture#anchored-media-opt-in) for what this does and doesn't do.
 
 **Repo hygiene:** five GitHub issues (#83, #86-89) that had leaked a private commercial connector's implementation detail were closed and redacted; the `3cx` label was removed.
 

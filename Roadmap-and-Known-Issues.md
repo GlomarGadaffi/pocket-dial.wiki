@@ -1,36 +1,12 @@
 # Roadmap and Known Issues
 
-**Last updated:** June 30, 2026
+**Last updated:** September 3, 2026 — reflects `main` plus the two open branches noted below.
 
 ---
 
 ## Open Issues
 
 ### [#82](https://github.com/GlomarGadaffi/pocket-dial/issues/82) — ARM Linux port + Orbic RC400L installer target (via EFF rayhunter)
-
-### [#81](https://github.com/GlomarGadaffi/pocket-dial/issues/81) — Zero-Allocation Network Ingestion (UdpServer Refactor)
-
-### [#78](https://github.com/GlomarGadaffi/pocket-dial/issues/78) — Raise `CONFIG_LWIP_UDP_RECVMBOX_SIZE` to absorb SIP signaling bursts
-
-**Priority:** High (blocks accurate load testing)
-
-Load testing revealed the lwIP UDP receive mailbox defaults to only 6 messages deep. When 30+ parallel REGISTER requests arrive, packets are dropped before the SIP task ever sees them.
-
-**Workaround:**
-```
-CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
-CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=32
-```
-
----
-
-### [#79](https://github.com/GlomarGadaffi/pocket-dial/issues/79) — Multi-source-IP load test to find true SIP concurrency ceiling
-
-**Priority:** Medium
-
-All virtual UAs on a single load-test host share one source IP, so the per-IP rate limiter artificially caps single-host load tests. The true concurrency ceiling has not been measured.
-
----
 
 ### [#80](https://github.com/GlomarGadaffi/pocket-dial/issues/80) — SD card support on JC3248W535
 
@@ -55,11 +31,11 @@ Required test cases:
 
 ---
 
-### [#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) — Arduino IDE platform detection guards need verification
+### [#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) — Arduino IDE platform detection guards
 
-**Risk:** Low
+**Risk:** Low | **Status:** closed by static audit, never compile-verified
 
-Guards were expanded from `#if defined(ESP_PLATFORM)` to include `|| defined(ESP32) || defined(ARDUINO)`. Not yet verified to compile under Arduino IDE.
+`ISSUES.md` records this as resolved via a full static audit of every platform guard in `src/`, `main/`, and `sketches/` — but with **no Arduino IDE or toolchain available to actually compile it**. One flagged gap was deliberately left unchanged: `HttpServer` and `OtaUpdater` guard on `ESP_PLATFORM` alone with no `ESP32`/`ARDUINO` fallback, and both are compiled into every Arduino sketch. Against the documented minimum (ESP32 Arduino Core ≥ 3.0, which is built as an ESP-IDF component and defines `ESP_PLATFORM`) this is not a live gap; on a 2.x core it would be. Treat Arduino builds as unverified until someone runs one.
 
 ---
 
@@ -67,31 +43,37 @@ Guards were expanded from `#if defined(ESP_PLATFORM)` to include `|| defined(ESP
 
 **Priority:** High | **Labels:** security
 
-`POCKETDIAL_OPEN_REGISTRAR` is enabled by default. The HTTP admin dashboard has no authentication. Neither risk is prominently documented in the README.
+> **The issue text is now stale.** The HTTP admin dashboard **does** have authentication — an admin PIN plus a server-side session, on `main` — and the listen socket is dark by default once provisioned. `POCKETDIAL_OPEN_REGISTRAR` no longer decides policy on its own; it seeds a default for a runtime NVS-backed mode, and digest auth is implemented. What remains true is that the shipped default mode is still `open`. See [Security](Security).
 
 ---
 
 ## Feature Backlog
 
-### [#35](https://github.com/GlomarGadaffi/pocket-dial/issues/35) — Zero-Touch Phone Auto-Provisioning
+### Remaining
 
-Add a `/config` endpoint that generates standard provisioning configuration files for hardware VoIP phones (Yealink, Cisco, Grandstream).
+**Config import/export (backup/restore).** The strongest platform item in the repo's `docs/FEATURE_ROADMAP.md` (§3.2, P0): snapshot Wi-Fi mode, dial plan, and provisioning map to a JSON blob and restore onto a replacement unit. De-risks every later config feature.
 
-### [#32](https://github.com/GlomarGadaffi/pocket-dial/issues/32) — Live SIP Tracer in Web Terminal
+**Per-`INVITE` digest challenge (`407`).** Only `REGISTER` is challenged on `main`; `INVITE` trusts the binding an authenticated `REGISTER` created.
 
-Add `trace on` / `trace off` commands to stream raw SIP packets to the CGA-style web terminal in real time.
+**Signed OTA + Secure Boot v2 + flash encryption.** The durable fix for the physical and supply-chain boundary. OTA images are unsigned today, and NVS — Wi-Fi password, admin hash, per-extension digest secrets — is readable by anyone holding the board.
 
-### [#33](https://github.com/GlomarGadaffi/pocket-dial/issues/33) — PCAP Dump Endpoint for Wireshark
+**Watchdog / health, `/metrics`, syslog.** Observability that rides the existing snapshot and log queue, adding no new locking on the real-time path.
 
-Add `GET /api/pcap` to download a buffer of recent SIP packets in standard PCAP format.
+**Multi-vendor provisioning and DHCP Option 66.** Extends the Yealink renderer that shipped with #35.
 
-### `ISSUES.md` #68 / #69 — Directed call pickup, dial-plan/hunt-group generalization
+### Landed on an unmerged branch
 
-Tracked in the repo's `ISSUES.md` (the architectural roadmap document, distinct from this GitHub Issues list). Signaling-only, no server media needed.
+On `feat/ap-wpa2-and-web-hardening` — not on `main`, not in any release:
 
-### `ISSUES.md` #75 — Wire `MixBus` into `MediaBridge` for local N-way conferencing
+| Item | Notes |
+|---|---|
+| **WPA2 on the SoftAP** | The threat model's own top-priority hardening. Opt-in via NVS `ap_secure`, default off so an update cannot strand a live fleet; per-device `esp_random()` passphrase |
+| **Per-IP brute-force lockout** | Replaces the global counter that reset itself the moment it tripped; adds exponential backoff plus an aggregate backstop against address spoofing |
+| **Per-session CSRF token, security headers, centralised auth gate** | Also closed an ungated `/api/configuring` and the missing same-origin check on the pcap/trace endpoints |
+| **Registrar-mode control surface** | `GET`/`POST /api/registrar`, `POST /api/registrar/device`, an *Extension Registration & Onboarding* dashboard panel, and a flash-time `regMode` seed field. Closes the gap where `setRegistrarMode()` was called from tests only, so every device came up `open` and stayed there — all the digest-auth machinery was real, tested, and unreachable. Makes the registrar gap **closable, not closed**: the default is still `open` |
+| **`cfgseed` flash-time configuration** | New partition plus an opt-in browser-flasher panel, carrying Wi-Fi mode, AP security, and registrar mode |
 
-The conference mixer (see [Architecture](Architecture#anchored-media-opt-in)) is implemented and tested but not wired into a call path yet. Unlike the anchor-routing question, this one needs no external vendor/anchor at all — handset legs alone are enough ports — so it's legitimately in-scope future work here.
+On `feat/sdp-negotiation-invite-auth`, also unmerged: the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay) and a Secure-mode **INVITE** challenge.
 
 ---
 
@@ -109,6 +91,9 @@ Issues #83, #86, #87, #88, #89 tracked work on a private commercial SIP-trunk co
 | Core task split | Real-time SIP receiver on Core 1; HTTP server on Core 0 |
 | Non-blocking sockets | Async thread dispatch replaces synchronous per-client handling |
 | Pre-allocated pools | Zero heap allocation on the steady-state signaling path |
+| Zero-allocation UDP ingestion (#81) | `UdpServer` refactor |
+| lwIP burst drops (#78) | `CONFIG_LWIP_UDP_RECVMBOX_SIZE=32` now shipped in `sdkconfig.defaults`; the constrained profile deliberately keeps 6 |
+| Multi-source-IP load test (#79) | Run — it surfaced #115 (777 answering `200 OK` past the session pool cap) |
 | Buffer overflow | `strcpy` replaced with `strlcpy` throughout SIP parsing |
 | AOR input validation | Address-of-Record fields validated against injection |
 | Rate-limit memory cap | Bounded in-memory per-IP bucket storage |
@@ -118,5 +103,13 @@ Issues #83, #86, #87, #88, #89 tracked work on a private commercial SIP-trunk co
 | BLF/presence | `SUBSCRIBE`/`NOTIFY`, RFC 4235 `dialog-info+xml`, bounded subscription table |
 | Session timers | RFC 4028, server-as-refresher |
 | Hold/resume | Re-INVITE + RFC 3311 `UPDATE`, CDR talk-time preserved across hold |
-| Digest authentication | Learn-mode TOFU → digest-enforced per-extension policy |
-| SSH sysop terminal | ANSI TUI over SSH (wolfSSH / littlessh depending on transport) |
+| Digest authentication | RFC 2617 MD5 challenge on `REGISTER`; runtime `open`/`learn`/`secure` modes; Learn-mode TOFU → MAC-locked, digest-enforced per extension |
+| Admin PIN + session | Salted, iterated SHA-256 credential; `pd_session` cookie gates every mutating endpoint |
+| Dark-by-default admin plane | The HTTP listen socket is not bound on a provisioned device except inside a bounded window |
+| SSH sysop terminal **removed** | `SshServer`/`Tui` and the wolfSSH transport were **deleted**, not shipped — a second admin surface with no comparable auth discipline, listening on port 22 whenever the display transport was built. HTTP is now the only admin surface. *(An earlier version of this table listed this as a delivered feature; that was wrong.)* |
+| Zero-touch provisioning (#35) | `GET /config/<mac>.cfg` Yealink renderer |
+| Live SIP tracer (#32) | `GET /api/trace` — JSON capture ring polled by the dashboard, rather than the originally-proposed `trace on` terminal command |
+| PCAP dump endpoint (#33) | `GET /api/pcap` and `/api/diagnostics/pcap`, Wireshark-readable |
+| Directed / group call pickup (`ISSUES.md` #68) | `**<ext>` and `*8` |
+| Dial plan (`ISSUES.md` #69) | Bounded pattern → action table generalizing ring groups |
+| Local N-way conference (`ISSUES.md` #75) | `MixBus` wired into `MediaBridge`, dialable as extension `888` |

@@ -16,6 +16,8 @@
 
 The reference hardware for the Pocket-Dial display build. Hardware-verified at v1.2.0.
 
+This is the only build with a screen, which makes it the easiest place to read a generated WPA2 access-point passphrase — it is shown on the LVGL display during captive-portal onboarding. The display build can also boot into a separate onboarding access point named `My-Ap`, showing a join QR code, with a five-minute decay watchdog that reboots into standalone AP mode if nothing is confirmed.
+
 **MCU:** ESP32-S3R8 (8 MB Octal PSRAM, 16 MB QSPI Flash)
 **Display:** 3.5 inch, 320×480, AXS15231B QSPI controller
 **Touch:** Capacitive, I2C bus
@@ -98,9 +100,13 @@ Legacy ESP32 board using the internal Ethernet MAC with a LAN8720 RMII PHY.
 ## 5. Generic ESP32 / ESP32-S3 DevKit (Wi-Fi Only)
 
 - **Wi-Fi mode:** SoftAP
-- **SSID:** `esp32-sipserver` (open, no password)
+- **SSID:** `esp32-sipserver` — **open by default**; WPA2 is available as an opt-in with a per-device generated passphrase (see [Security](Security#turning-on-softap-wpa2))
 - **Gateway:** `192.168.4.1`
+- **Channel:** 1
 - **SoftAP client limit:** ~10–16 stations (ESP-IDF driver cap)
+- **mDNS hostname:** `pocketdial.local`
+
+> On headless boards there is no screen to read a generated WPA2 passphrase from. It is logged over serial at boot, readable from the dashboard once logged in as admin, and settable at flash time from the browser flasher.
 
 ---
 

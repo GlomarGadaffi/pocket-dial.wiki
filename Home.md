@@ -2,7 +2,16 @@
 
 **Pocket-Dial** is a self-contained, enterprise-capable SIP PBX that runs on a ~$10 ESP32-S3 microcontroller. It implements the full SIP signaling stack in C++17, routes peer-to-peer RTP audio between clients without server-side transcoding, and ships a retro CGA-style touchscreen and web dashboard — all from firmware that fits on a commodity microcontroller.
 
-**Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026. A newer pre-release, [v1.3.0-pre-alpha](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0-pre-alpha) (June 24), adds call parking, paging zones, BLF/presence, session timers, and hold/resume. [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) (open) adds a vendor-agnostic anchored-media extension point and relicenses the project to Apache 2.0 — see [Architecture](Architecture) and [Changelog](Changelog).
+**Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026. A newer pre-release, [v1.3.0-pre-alpha](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0-pre-alpha) (June 24), adds call parking, paging zones, BLF/presence, session timers, and hold/resume.
+
+> **`main` has moved a long way past the newest tag.** SIP digest authentication, the
+> dark-by-default HTTP admin plane, the browser flasher, server-mixed conferencing, the
+> dial plan, and the PCAP/trace endpoints are all on `main` and **in no published
+> release**. A device flashed from a release has less than a device built from source —
+> see [Changelog](Changelog) for the split, and [Security](Security) for what that means
+> in practice.
+
+[PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) has **merged**: the project is now Apache 2.0 and carries the vendor-agnostic anchored-media extension point — see [Architecture](Architecture) and [Changelog](Changelog).
 
 ---
 
@@ -26,7 +35,7 @@
 | [Architecture](Architecture) | SIP stack design, RTP routing model, FreeRTOS task layout |
 | [Configuration & Scaling](Configuration-and-Scaling) | Pool sizing, hardware tiers, build flags, graceful degradation |
 | [API Reference](API-Reference) | HTTP dashboard API endpoints |
-| [Security](Security) | Open registrar risks, hardening checklist |
+| [Security](Security) | The layered security model, SoftAP WPA2, registrar auth, residual risks, hardening checklist |
 | [Changelog](Changelog) | Release history and migration notes |
 | [Roadmap & Known Issues](Roadmap-and-Known-Issues) | Open issues, backlog features, resolved fixes |
 
@@ -41,9 +50,12 @@
 | **SIP port** | UDP 5060 |
 | **Max clients (default)** | 32 registered endpoints |
 | **Max concurrent calls (default)** | 8 simultaneous sessions |
-| **Audio** | Peer-to-peer RTP — server never touches the audio stream |
+| **Audio** | Peer-to-peer RTP — server never touches the audio stream, except for the opt-in `888` conference |
 | **Codecs enforced** | G.711 (µ-law / a-law) via SDP stripping |
-| **License** | Apache 2.0 (originally forked from BarGabriel/SipServer, MIT — see [LICENSE-MIT](https://github.com/GlomarGadaffi/pocket-dial/blob/main/LICENSE-MIT)) — pending [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92); MIT on the current `main` |
+| **Admin dashboard** | Admin PIN + server-side session; the HTTP socket is dark by default once provisioned |
+| **SoftAP** | Open by default; WPA2 available as an opt-in, per-device passphrase (unmerged branch) |
+| **SIP registrar** | Runtime `open` / `learn` / `secure` modes with digest auth; `open` is still the shipped default |
+| **License** | Apache 2.0 (originally forked from BarGabriel/SipServer, MIT — see [LICENSE-MIT](https://github.com/GlomarGadaffi/pocket-dial/blob/main/LICENSE-MIT)) |
 
 ---
 

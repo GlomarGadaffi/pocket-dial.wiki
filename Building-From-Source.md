@@ -10,13 +10,24 @@
 
 ## ESP-IDF Build
 
-### Default build (Pocket tier)
+### Choosing a transport
+
+The build selects one hardware transport with `-D SIP_TRANSPORT=<value>`. **It defaults to `eth`**, so a display or Wi-Fi board needs the flag — this is the single most common first-build mistake.
+
+| Value | Target hardware |
+|---|---|
+| `eth` | W5500 SPI Ethernet (LilyGO T-ETH-Elite pins by default; see `PD_ETH_BOARD`). **The default** |
+| `display` | Guition JC3248W535 touch display, SoftAP + LVGL + captive portal |
+| `wifi` | Headless Wi-Fi SoftAP |
+| `lan8720` | LAN8720 RMII Ethernet — **requires the classic ESP32's internal EMAC**; the build fails at configure time on any other target |
+
+### Default build
 
 ```bash
 git clone https://github.com/GlomarGadaffi/pocket-dial.git
 cd pocket-dial
 idf.py set-target esp32s3
-idf.py build
+idf.py -D SIP_TRANSPORT=display build
 idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
@@ -34,11 +45,19 @@ idf.py build \
   -DCMAKE_CXX_FLAGS="-DPOCKETDIAL_MAX_CLIENTS=128 -DPOCKETDIAL_MAX_SESSIONS=48 -DPOCKETDIAL_MSG_POOL=128"
 ```
 
+### Registrar mode (security-relevant)
+
+The registrar's admission mode (`open` / `learn` / `secure`) is a **runtime** NVS setting, not a build option.
+
+> **Do not try to set it with a compiler flag.** `POCKETDIAL_OPEN_REGISTRAR` is `#define`d **unconditionally** at the top of `src/SIP/RequestsHandler.hpp`, so a `-UPOCKETDIAL_OPEN_REGISTRAR` on the command line is undone by the header and has no effect. Earlier guidance on this wiki recommended it; it never worked.
+
+Set the mode from the dashboard's *Extension Registration & Onboarding* panel, from `POST /api/registrar`, or — on a headless board, before first boot — from the browser flasher's flash-time `cfgseed` record. See [Security](Security#choosing-a-registrar-mode).
+
 ---
 
 ## Arduino IDE Build
 
-> **Status:** Arduino IDE platform detection guards have been added to `UdpServer`, `RequestsHandler`, `SipClient`, and `SipMessage`, but compilation under Arduino IDE has not yet been verified end-to-end. Track progress at [Issue #41](https://github.com/GlomarGadaffi/pocket-dial/issues/41).
+> **Status:** [Issue #41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) is closed on the strength of a **static audit** of every platform guard — nobody has actually compiled this under Arduino IDE. `HttpServer` and `OtaUpdater` guard on `ESP_PLATFORM` alone with no `ESP32`/`ARDUINO` fallback, and both are compiled into every sketch. Against the documented minimum (**ESP32 Arduino Core ≥ 3.0**, built as an ESP-IDF component, which does define `ESP_PLATFORM`) that is fine; on a 2.x core it would not be. Install a 3.x core, and treat this path as unverified.
 
 1. Install Arduino IDE 2.x and the `esp32` board package from Espressif
 2. Open the sketch from `/sketches/` for your board
