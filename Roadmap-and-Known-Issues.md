@@ -1,6 +1,6 @@
 # Roadmap and Known Issues
 
-**Last updated:** September 3, 2026 — reflects `main` plus the two open branches noted below.
+**Last updated:** September 3, 2026 — reflects `main` at commit `e631fc2`.
 
 ---
 
@@ -61,9 +61,9 @@ Required test cases:
 
 **Multi-vendor provisioning and DHCP Option 66.** Extends the Yealink renderer that shipped with #35.
 
-### Landed on an unmerged branch
+### Landed on `main`, not in any release
 
-On `feat/ap-wpa2-and-web-hardening` — not on `main`, not in any release:
+Merged as `e631fc2` on 2026-09-03. On `main`, absent from every published build:
 
 | Item | Notes |
 |---|---|
@@ -73,7 +73,9 @@ On `feat/ap-wpa2-and-web-hardening` — not on `main`, not in any release:
 | **Registrar-mode control surface** | `GET`/`POST /api/registrar`, `POST /api/registrar/device`, an *Extension Registration & Onboarding* dashboard panel, and a flash-time `regMode` seed field. Closes the gap where `setRegistrarMode()` was called from tests only, so every device came up `open` and stayed there — all the digest-auth machinery was real, tested, and unreachable. Makes the registrar gap **closable, not closed**: the default is still `open` |
 | **`cfgseed` flash-time configuration** | New partition plus an opt-in browser-flasher panel, carrying Wi-Fi mode, AP security, and registrar mode |
 
-On `feat/sdp-negotiation-invite-auth`, also unmerged: the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay) and a Secure-mode **INVITE** challenge.
+The same fast-forward brought the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay), **relay codec negotiation** with a Secure-mode **INVITE** challenge, and the SIPp interop harness plus the ported `office_smoke` suite.
+
+> **The registrar gap is closable, not closed.** Merging shipped the controls; it did not switch anyone's device over. The default is still `open`.
 
 ---
 

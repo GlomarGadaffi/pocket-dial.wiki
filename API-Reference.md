@@ -9,8 +9,10 @@ DHCP-assigned on Ethernet) — `8080` on the desktop build via `--web`.
 > dispatch in `src/Helpers/HttpServer.cpp` (`handleClient()`) is the source of truth over
 > both.
 
-> **Status:** describes `main` as of **2026-09-03**. Items tagged **_(branch)_** are on
-> `feat/ap-wpa2-and-web-hardening`, **not yet merged** and not in any release.
+> **Status:** describes `main` as of **2026-09-03** (commit `e631fc2`). Everything here is
+> on `main` and **in no published release** — the newest tag is `v1.3.0-pre-alpha`. Against
+> a release build, the CSRF token, the security headers, and the `/api/ap-security` and
+> `/api/registrar` endpoints do not exist.
 
 ---
 
@@ -43,13 +45,13 @@ Three checks stack on mutating endpoints, all applied centrally in
 |---|---|---|
 | **Same-origin** | All gated endpoints | `403` `{"error":"cross-origin request rejected"}` |
 | **Session** (`pd_session` cookie) | All gated endpoints, once provisioned | `401` `{"error":"authentication required"}` |
-| **CSRF** (`X-CSRF` header) _(branch)_ | **Mutating** endpoints only, once provisioned | `403` `{"error":"missing or invalid CSRF token"}` |
+| **CSRF** (`X-CSRF` header) | **Mutating** endpoints only, once provisioned | `403` `{"error":"missing or invalid CSRF token"}` |
 
 The same-origin check compares the `Origin` header's host against `Host`. A request with
 **no `Origin` header at all is allowed by design** — that is what lets `curl`, native
 clients, and the CI smoke suite work, and it is precisely why the CSRF token exists.
 
-### The `X-CSRF` token _(branch)_
+### The `X-CSRF` token
 
 A 128-bit token is minted alongside the session at login and stored server-side beside it.
 It is delivered two ways: rendered into the dashboard document, and returned in the login
@@ -66,7 +68,7 @@ read and echo back proves where a request came from.
 | Any request while **unprovisioned** | A factory-fresh device has no session. Demanding a token would make it unclaimable and break captive-portal onboarding |
 | All `GET` endpoints | Reads are not state changes. They are still same-origin checked and, where sensitive, session-gated |
 
-### Security response headers _(branch)_
+### Security response headers
 
 Emitted on **every** response:
 
@@ -109,8 +111,6 @@ No `Access-Control-Allow-Origin` header is ever sent; wildcard CORS is prohibite
 ---
 
 ## 3. Access Point Security
-
-_(branch — `feat/ap-wpa2-and-web-hardening`, not yet merged)_
 
 ### GET `/api/ap-security`
 
@@ -155,10 +155,8 @@ bring the AP up open, or not at all, on the next boot).
 
 ## 3a. Registrar Administration
 
-_(branch — `feat/ap-wpa2-and-web-hardening`, not yet merged)_
-
-Controls the SIP registrar's admission mode and the adopted-device roster. Before this
-branch, nothing in production could write `reg_mode` at all — see
+Controls the SIP registrar's admission mode and the adopted-device roster. Until these
+endpoints landed, nothing in production could write `reg_mode` at all — see
 [Security](Security#choosing-a-registrar-mode).
 
 ### GET `/api/registrar`
@@ -228,7 +226,7 @@ Session-gated **and** CSRF-checked. Acts on one adopted device.
 ## 4. Endpoint Catalog
 
 Endpoints marked *Session* require the `pd_session` cookie once the device is provisioned;
-mutating ones additionally require `X-CSRF` _(branch)_.
+mutating ones additionally require `X-CSRF`.
 
 | Endpoint | Method | Auth | Description |
 |---|---|---|---|
@@ -244,20 +242,20 @@ mutating ones additionally require `X-CSRF` _(branch)_.
 | `/api/diagnostics/pcap` | `GET` | Session | Alias for `/api/pcap` — same ring, same gate, same response |
 | `/api/trace` | `GET` | Session | The same capture ring as JSON, for the dashboard's live SIP tracer |
 | `/config/<mac>.cfg` | `GET` | None (MAC is the bearer token) | Yealink auto-provisioning config for an adopted device |
-| `/api/ap-security` | `GET` / `POST` | Session (+CSRF on POST) | SoftAP WPA2 state and passphrase _(branch)_ |
-| `/api/registrar` | `GET` / `POST` | Session (+CSRF on POST) | Registrar admission mode and adopted-device roster _(branch)_ |
-| `/api/registrar/device` | `POST` | Session + CSRF | Secure or forget one adopted device _(branch)_ |
+| `/api/ap-security` | `GET` / `POST` | Session (+CSRF on POST) | SoftAP WPA2 state and passphrase |
+| `/api/registrar` | `GET` / `POST` | Session (+CSRF on POST) | Registrar admission mode and adopted-device roster |
+| `/api/registrar/device` | `POST` | Session + CSRF | Secure or forget one adopted device |
 | `/api/wifi/scan` | `GET` | None | Scans nearby Wi-Fi APs |
 | `/api/wifi/connect` | `POST` | Same-origin + session | Saves Wi-Fi credentials to NVS and reboots into Station mode |
 | `/api/wifi/mode_ap` | `POST` | Same-origin + session | Switches to standalone AP mode and reboots |
-| `/api/configuring` | `POST` | Same-origin + session _(branch)_ | Pauses the captive-portal decay while a user is mid-setup. **Had no gate at all before the branch** |
+| `/api/configuring` | `POST` | Same-origin + session | Pauses the captive-portal decay while a user is mid-setup. **Had no auth gate at all until `e631fc2`** |
 | `/api/factory-reset` | `POST` | Same-origin + session | Wipes the admin credential, Wi-Fi/mode state, and AP security keys, then reboots to setup. ESP-only (`501` on desktop) |
 | `/api/ota/status` | `GET` | None | Running/boot/next OTA partition labels and pending-verify flag |
 | `/api/ota/upload` | `POST` | Same-origin + session | Streams a firmware image into the inactive OTA slot. ESP-only |
 | `/api/ota/reboot` | `POST` | Same-origin + session | Reboots into the freshly staged image |
 
 > `/api/pcap`, `/api/trace` and `/api/diagnostics/pcap` serve **raw SIP bytes, including
-> `Authorization` digest headers**. Before the branch they had no same-origin check.
+> `Authorization` digest headers**. Until `e631fc2` they had no same-origin check.
 
 ---
 

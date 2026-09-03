@@ -1,12 +1,12 @@
 # Changelog
 
-> **Releases lag `main` substantially.** The newest tag is `v1.3.0-pre-alpha` (June 24, 2026). Everything in the two "unreleased" sections below is either on `main` or on an open branch, and **none of it is in a published release**.
+> **Releases lag `main` substantially.** The newest tag is `v1.3.0-pre-alpha` (June 24, 2026). Everything in the "unreleased" sections below is on `main` and **in no published release** — including all of the security work. A device flashed from a release is materially less hardened than one built from source.
 
 ---
 
-## Unreleased — branch `feat/ap-wpa2-and-web-hardening` (not yet merged, September 2026)
+## Unreleased — merged to `main` as `e631fc2`, September 3, 2026
 
-Web-plane and link-layer hardening. Nothing here is on `main` yet.
+Web-plane and link-layer hardening. On `main`, **in no published release**.
 
 **SoftAP WPA2 (opt-in, default off)**
 - `WIFI_AUTH_WPA2_PSK` on the standalone access point, behind the NVS flag `ap_secure`. **Defaults to off** so a firmware update cannot strand a deployed fleet — turning it on forces every associated phone to be re-paired, which is an operator decision, not an update's.
@@ -24,7 +24,7 @@ Web-plane and link-layer hardening. Nothing here is on `main` yet.
 - Failures are now counted **per client address** (8 LRU buckets), so one guesser cannot lock out the legitimate admin. Because source addresses are spoofable on a shared link, an **aggregate backstop** counter (20 consecutive failures, same doubling) runs across all clients so spoofing cannot buy an unbounded guess rate.
 
 **Registrar mode is finally reachable**
-- Until now `setRegistrarMode()` was called from **tests only**. No HTTP endpoint, no dashboard control, nothing in production ever wrote `reg_mode` — so every device came up in the compiled-in `open` default and stayed there, and all the digest-auth, Learn-mode and MAC-lock machinery was real, tested, and unreachable. (`POCKETDIAL_OPEN_REGISTRAR` is `#define`d unconditionally in `RequestsHandler.hpp`, so a `-U` on the compiler command line could not change it either.)
+- Until this landed, `setRegistrarMode()` was called from **tests only**. No HTTP endpoint, no dashboard control, nothing in production ever wrote `reg_mode` — so every device came up in the compiled-in `open` default and stayed there, and all the digest-auth, Learn-mode and MAC-lock machinery was real, tested, and unreachable. (`POCKETDIAL_OPEN_REGISTRAR` is `#define`d unconditionally in `RequestsHandler.hpp`, so a `-U` on the compiler command line could not change it either.)
 - New `GET /api/registrar` — `{attached, mode, devices:[{mac, extension, state, online}]}`. `attached:false` is a normal transient state on a device whose SIP engine is not bound yet, reported honestly rather than guessing a mode.
 - New `POST /api/registrar` — `mode=open|learn|secure`. Switching to `secure` with **no** extension yet secured returns `409` unless `confirm=LOCKOUT`, because that transition rejects every phone at once and leaves the operator no working handset. Mirrors `/api/factory-reset`'s `confirm=ERASE`.
 - New `POST /api/registrar/device` — `action=secure|forget`, `target=<12-hex MAC or extension>`; `404` when nothing matches.
@@ -36,17 +36,22 @@ Web-plane and link-layer hardening. Nothing here is on `main` yet.
 - New `cfgseed` partition and a corresponding opt-in panel in the browser flasher, for configuring Wi-Fi mode, AP security, and registrar mode at install time. Off by default, with a *Leave as is* position on every control, so reflashing a configured board never clobbers its passphrase.
 - The `regMode` field (byte 13, flag bit 5) is the **only** way to set the registrar mode on a headless board before first boot. `kSeedVersion` was deliberately **not** bumped: every reader ignores flags it does not recognise, so old firmware skips the field and applies the rest while new firmware leaves `reg_mode` alone when the bit is clear. Bumping the version would instead have made older firmware reject the whole record.
 
+**SIP plane, in the same fast-forward**
+- **SDP admission gate** — every SDP body structurally checked once, before any decoder runs and before it can be relayed, against flat allocation-free limits, with the RFC 5939 / 6871 / 7104 capability-negotiation attributes refused outright. Motivated by the UNISOC T612 VoLTE RCE, where an `a=acap` decoder recursed per token until the modem's task stack overflowed — a body this PBX used to relay verbatim to the held party.
+- **Relay codec negotiation** and a Secure-mode **INVITE** challenge.
+- **SIPp interop harness** and the ported `office_smoke` suite, including a codec-policy scenario.
+
 See [Security](Security) for the operator-facing version.
 
 ---
 
-## Unreleased — on `main`, in no release yet
+## Unreleased — earlier merges since `v1.3.0-pre-alpha`
 
-Merged since `v1.3.0-pre-alpha` and absent from every published build:
+Also on `main` and absent from every published build:
 
 | Change | Notes |
 |---|---|
-| SIP digest authentication + Learn mode | RFC 2617 MD5 `qop=auth` challenge on `REGISTER`; runtime registrar modes `open`/`learn`/`secure`; MAC-keyed trust-on-first-use adoption. `open` remains the shipped default. On `main` there is still **no way to change the mode** — the control surface that fixes that is on the unmerged branch above |
+| SIP digest authentication + Learn mode | RFC 2617 MD5 `qop=auth` challenge on `REGISTER`; runtime registrar modes `open`/`learn`/`secure`; MAC-keyed trust-on-first-use adoption. The mode is now selectable from the dashboard, the API, or a flash-time seed (see the section above) — but `open` remains the shipped default, so the gap is **closable, not closed** |
 | Admin PIN + server-side session | Salted, iterated SHA-256 (50k rounds); `pd_session` cookie, HttpOnly, `SameSite=Strict`, 30-minute sliding expiry |
 | Dark-by-default HTTP admin plane | The listen socket is not bound on a provisioned device except inside a bounded window opened by a DTMF star-code, provisioning grace, or an authenticated keep-alive |
 | SSH sysop terminal **removed** | `SshServer`/`Tui` and the wolfSSH transport were deleted rather than hardened — a second admin surface with no comparable auth discipline. HTTP is now the only admin surface |
@@ -57,8 +62,6 @@ Merged since `v1.3.0-pre-alpha` and absent from every published build:
 | Directed and group call pickup | `**<ext>` and `*8` (#68/#125) |
 | PCAP / live SIP trace | `GET /api/pcap`, `/api/diagnostics/pcap`, `/api/trace` (#32/#33) |
 | Zero-touch provisioning | `GET /config/<mac>.cfg` Yealink renderer (#35) |
-
-Also open and unmerged, on `feat/sdp-negotiation-invite-auth`: the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay, motivated by the UNISOC T612 VoLTE RCE) and a Secure-mode **INVITE** challenge.
 
 ---
 

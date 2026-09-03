@@ -1,11 +1,11 @@
 # Security
 
-> **Status of this page:** describes `main` as of **2026-09-03**. Items tagged
-> **_(branch)_** are on `feat/ap-wpa2-and-web-hardening`, which is **not yet merged** and
-> not in any release. Items tagged **_(sdp branch)_** are on
-> `feat/sdp-negotiation-invite-auth`, also unmerged. The newest release tag is
-> `v1.3.0-pre-alpha`; `main` has moved well past it, so a device flashed from a published
-> release has **less** of what follows than a device built from `main`.
+> **Status of this page:** describes `main` as of **2026-09-03** (commit `e631fc2`).
+> Everything below is on `main` and **in no published release** — the newest tag is still
+> `v1.3.0-pre-alpha`. A device flashed from a published release therefore has **much less**
+> of what follows than one built from `main`: no WPA2 access point, no CSRF token, no
+> security headers, no registrar-mode controls, no SDP admission gate. If you are running
+> a release build, read this page as a description of what you get by rebuilding.
 
 The repo's `docs/THREAT_MODEL.md` is the maintained, STRIDE-structured source of truth and
 wins if this page and it disagree. This page is the operator-facing summary.
@@ -19,14 +19,14 @@ five layers stack, and each one assumes the ones under it can fail.
 
 | # | Layer | What it does | Default |
 |---|---|---|---|
-| 1 | **Link — WPA2 on the SoftAP** _(branch)_ | Encrypts the whole RF link: dashboard HTTP, SIP signaling **and** RTP audio. Gates association. | **Off** — opt-in, see below |
+| 1 | **Link — WPA2 on the SoftAP** | Encrypts the whole RF link: dashboard HTTP, SIP signaling **and** RTP audio. Gates association. | **Off** — opt-in, see below |
 | 2 | **Transport — dark-by-default HTTP** | On a provisioned device the HTTP listen socket is **not bound at all** except inside a bounded window | On, once a PIN exists |
 | 3 | **Identity — admin PIN + server-side session** | `pd_session` cookie (HttpOnly, `SameSite=Strict`), salted+iterated SHA-256 credential, lockout | On, once a PIN is set |
-| 4 | **Request — same-origin + per-session CSRF token** _(branch)_ | `Origin` vs `Host`, plus an `X-CSRF` header checked centrally on every mutating request | On, once provisioned |
-| 5 | **Response — security headers** _(branch)_ | CSP, `X-Frame-Options`, `nosniff`, `no-store`, `Referrer-Policy` on every response | Always |
+| 4 | **Request — same-origin + per-session CSRF token** | `Origin` vs `Host`, plus an `X-CSRF` header checked centrally on every mutating request | On, once provisioned |
+| 5 | **Response — security headers** | CSP, `X-Frame-Options`, `nosniff`, `no-store`, `Referrer-Policy` on every response | Always |
 
 Separately on the SIP plane: **digest authentication** with a runtime registrar mode
-(`open` / `learn` / `secure`) and an **SDP admission gate** _(sdp branch)_. See
+(`open` / `learn` / `secure`) and an **SDP admission gate**. See
 [The SIP Plane](#the-sip-plane) below.
 
 ---
@@ -35,8 +35,8 @@ Separately on the SIP plane: **digest authentication** with a runtime registrar 
 
 | Component | Default | Risk if left at default |
 |---|---|---|
-| Wi-Fi SoftAP | **Open** (no passphrase). WPA2 available but opt-in _(branch)_ | Anyone in radio range joins and can sniff call audio, SIP signaling, and the admin session cookie |
-| SIP registrar | **`Open` mode** — accepts any `REGISTER` without a credential. `learn` and `secure` are implemented and now selectable _(branch)_ | Any endpoint on the link can register as any extension, and can tear down calls with a spoofed `BYE` |
+| Wi-Fi SoftAP | **Open** (no passphrase). WPA2 available but opt-in | Anyone in radio range joins and can sniff call audio, SIP signaling, and the admin session cookie |
+| SIP registrar | **`Open` mode** — accepts any `REGISTER` without a credential. `learn` and `secure` are implemented and now selectable | Any endpoint on the link can register as any extension, and can tear down calls with a spoofed `BYE` |
 | HTTP admin dashboard | **PIN + session, dark by default once provisioned.** Unprovisioned it is open, by design | A device that is never given a PIN stays open forever — see [The First-Run Window](#the-first-run-window) |
 | OTA images | **Unsigned**, admin-gated | An admin-session compromise is a persistent firmware compromise |
 | Flash / NVS | **Not encrypted**, no Secure Boot | Physical possession yields the Wi-Fi password, admin hash, and per-extension digest secrets |
@@ -50,8 +50,6 @@ confidentiality matters, or anything reachable from a public Wi-Fi or the intern
 ---
 
 ## Turning On SoftAP WPA2
-
-_(branch — `feat/ap-wpa2-and-web-hardening`, not yet merged)_
 
 **This is the single highest-leverage change available on the device.** The threat model names it as the top hardening in the whole project, ahead of every
 app-layer control, because it is the only one change that closes the dashboard, SIP, and
@@ -94,7 +92,7 @@ access point** — rotating drops every associated phone.
 > **This replaced a real bug.** The captive-portal onboarding AP was already WPA2, but
 > used a hardcoded `"12345678"` PSK identical on every unit and published in a public
 > repo. Anyone who captured the four-way handshake could derive the key, which made that
-> encryption decorative. _(branch)_
+> encryption decorative.
 
 > **Trade-off, stated plainly:** WPA2-PSK is still vulnerable to offline handshake
 > cracking against a weak passphrase, and the passphrase has to be distributed to every
@@ -177,7 +175,7 @@ which even a correct PIN is refused (`429`).
 
 The counter **used to be zeroed the moment the lockout engaged**, which handed an attacker
 a fresh window of 5 every cooldown — a steady ~5 guesses/minute indefinitely, walking a
-4-digit PIN in about a day and a half. Fixed _(branch)_:
+4-digit PIN in about a day and a half. Fixed:
 
 - The trip count now **survives the cooldown**, and each successive lockout **doubles**
   (capped at 16 minutes). Only a correct PIN clears it.
@@ -202,8 +200,6 @@ which defeats rainbow tables and slows guessing — it does not rescue a weak PI
 
 ## Same-Origin and the CSRF Token
 
-_(branch)_
-
 The `Origin` check compares the `Origin` header's host against `Host` and rejects
 mismatches with `403`. It deliberately **allows requests with no `Origin` header at all**,
 which is what lets `curl`, native clients and the CI smoke suite work — and is exactly why
@@ -224,7 +220,7 @@ endpoint can forget it.
 | `/api/configuring` | Had no gate at all |
 | `/api/pcap`, `/api/trace`, `/api/diagnostics/pcap` | Had no same-origin check, while serving **raw SIP bytes including `Authorization` digest headers** |
 
-Response headers, emitted on every response _(branch)_: `Content-Security-Policy`
+Response headers, emitted on every response: `Content-Security-Policy`
 (`default-src 'none'` with inline script/style, no external origins), `X-Frame-Options:
 DENY`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy:
 same-origin`. No `Strict-Transport-Security`, for the reason given above.
@@ -253,9 +249,7 @@ Digest auth, the per-extension secret store, and Learn-mode adoption are all imp
 
 ### Choosing a registrar mode
 
-_(branch — `feat/ap-wpa2-and-web-hardening`, not yet merged)_
-
-Until this branch, `setRegistrarMode()` was called from **tests only** — no endpoint, no
+Until recently, `setRegistrarMode()` was called from **tests only** — no endpoint, no
 dashboard control, nothing in production ever wrote `reg_mode`. Every device came up in
 the compiled-in `open` default and stayed there, which made all of the protection above
 real, tested, and unreachable. Two operator paths now write it:
@@ -290,7 +284,7 @@ Honest limits:
 
 - **Only `REGISTER` is digest-challenged.** `INVITE` is not independently authenticated —
   it trusts the binding an authenticated `REGISTER` created. Per-`INVITE` `407` challenge
-  is tracked follow-up work _(sdp branch adds a Secure-mode INVITE challenge — unmerged)_.
+  is tracked follow-up work. A Secure-mode INVITE challenge is now on `main`.
 - **MD5, not RFC 8760 SHA-256** — matched to the installed phone fleet.
 - **The MAC lock is trust-the-LAN, not cryptographic.** MAC comes from the ARP table and
   is spoofable. It defeats accidental collisions and casual impersonation; it is not a
@@ -304,8 +298,6 @@ Honest limits:
   NVS can authenticate as that extension. Flash encryption is the durable fix.
 
 ### SDP admission gate
-
-_(sdp branch — `feat/sdp-negotiation-invite-auth`, not yet merged)_
 
 Every SDP body is structurally checked **once**, before any decoder runs and before it can
 be relayed to a peer phone. It enforces flat limits (body ≤ 4 KB, ≤ 256 lines, ≤ 512 B per
@@ -349,10 +341,10 @@ The device is an appliance on a local link. These are real and documented, not h
 
 - [ ] **Set an admin PIN as the very first step.** ≥6 alphanumeric characters, not 4 digits, not beginning `4887`
 - [ ] **Rotate any existing PIN beginning `4887`** if the device was provisioned before that guard
-- [ ] **Turn WPA2 on** and record the passphrase **before** the access point restarts _(branch)_
-- [ ] **Move the registrar off `open`.** It is the shipped default and challenges nothing. Run `learn` to adopt the fleet, secure each device, then switch to `secure` _(branch)_
+- [ ] **Turn WPA2 on** and record the passphrase **before** the access point restarts
+- [ ] **Move the registrar off `open`.** It is the shipped default and challenges nothing. Run `learn` to adopt the fleet, secure each device, then switch to `secure`
 - [ ] If you use Learn mode, keep the window **short and supervised**, verify the adopted roster, then close it — left open it is functionally an open registrar for unclaimed extensions
-- [ ] On a headless board, set the registrar mode at flash time via `cfgseed` — there is no screen to drive the dashboard from on first boot _(branch)_
+- [ ] On a headless board, set the registrar mode at flash time via `cfgseed` — there is no screen to drive the dashboard from on first boot
 - [ ] Put the device on a wired VLAN or behind a NAT that restricts who can reach ports 80 and 5060
 - [ ] Treat port 80 as an internal management interface, never a public service
 - [ ] **Never** expose port 5060 or port 80 to the public internet
@@ -388,9 +380,9 @@ anchor and no vendor credentials.
 | Unauthenticated admin dashboard | Admin PIN + server-side session gate on all mutating endpoints (audit SEC-04) |
 | Second admin surface | SSH sysop terminal (`SshServer` / `Tui`, wolfSSH) **deleted** rather than hardened |
 | Always-listening admin transport | HTTP dark by default on a provisioned device; bounded open window only |
-| Hardcoded onboarding PSK | `"12345678"`, identical on every unit and public in the repo, replaced by a per-device `esp_random()` passphrase _(branch)_ |
-| Brute-force counter reset | Lockout no longer resets its own failure budget; exponential backoff plus per-client and aggregate accounting _(branch)_ |
-| Ungated `/api/configuring` | Had no auth gate at all; now covered by the central `requireAdmin()` _(branch)_ |
-| Unchecked diagnostics endpoints | `/api/pcap`, `/api/trace`, `/api/diagnostics/pcap` served raw SIP bytes including `Authorization` digests with no same-origin check _(branch)_ |
-| CSRF on mutating requests | Per-session `X-CSRF` token, checked centrally _(branch)_ |
-| SDP body abuse (CWE-674 class) | Structural admission gate before any decoder or relay _(sdp branch)_ |
+| Hardcoded onboarding PSK | `"12345678"`, identical on every unit and public in the repo, replaced by a per-device `esp_random()` passphrase |
+| Brute-force counter reset | Lockout no longer resets its own failure budget; exponential backoff plus per-client and aggregate accounting |
+| Ungated `/api/configuring` | Had no auth gate at all; now covered by the central `requireAdmin()` |
+| Unchecked diagnostics endpoints | `/api/pcap`, `/api/trace`, `/api/diagnostics/pcap` served raw SIP bytes including `Authorization` digests with no same-origin check |
+| CSRF on mutating requests | Per-session `X-CSRF` token, checked centrally |
+| SDP body abuse (CWE-674 class) | Structural admission gate before any decoder or relay |

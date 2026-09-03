@@ -4,12 +4,14 @@
 
 **Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026. A newer pre-release, [v1.3.0-pre-alpha](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0-pre-alpha) (June 24), adds call parking, paging zones, BLF/presence, session timers, and hold/resume.
 
-> **`main` has moved a long way past the newest tag.** SIP digest authentication, the
-> dark-by-default HTTP admin plane, the browser flasher, server-mixed conferencing, the
-> dial plan, and the PCAP/trace endpoints are all on `main` and **in no published
-> release**. A device flashed from a release has less than a device built from source —
-> see [Changelog](Changelog) for the split, and [Security](Security) for what that means
-> in practice.
+> **`main` has moved a long way past the newest tag.** The entire security stack — WPA2 on
+> the access point, the admin PIN and dark-by-default HTTP plane, SIP digest auth with
+> selectable registrar modes, per-session CSRF tokens, security headers, the SDP admission
+> gate — plus the browser flasher, server-mixed conferencing, the dial plan and the
+> PCAP/trace endpoints are all on `main` and **in no published release**. A device flashed
+> from a release is materially less hardened than one built from source. See
+> [Changelog](Changelog) for the split, and [Security](Security) for what it means in
+> practice.
 
 [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) has **merged**: the project is now Apache 2.0 and carries the vendor-agnostic anchored-media extension point — see [Architecture](Architecture) and [Changelog](Changelog).
 
@@ -53,7 +55,7 @@
 | **Audio** | Peer-to-peer RTP — server never touches the audio stream, except for the opt-in `888` conference |
 | **Codecs enforced** | G.711 (µ-law / a-law) via SDP stripping |
 | **Admin dashboard** | Admin PIN + server-side session; the HTTP socket is dark by default once provisioned |
-| **SoftAP** | Open by default; WPA2 available as an opt-in, per-device passphrase (unmerged branch) |
+| **SoftAP** | Open by default; WPA2 available as an opt-in, per-device passphrase |
 | **SIP registrar** | Runtime `open` / `learn` / `secure` modes with digest auth; `open` is still the shipped default |
 | **License** | Apache 2.0 (originally forked from BarGabriel/SipServer, MIT — see [LICENSE-MIT](https://github.com/GlomarGadaffi/pocket-dial/blob/main/LICENSE-MIT)) |
 

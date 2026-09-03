@@ -24,7 +24,7 @@ Web Serial exists only in those browsers, on desktop — not Firefox, not Safari
 mobile. Close anything holding the COM port (`idf.py monitor`, PuTTY, the Arduino IDE)
 first.
 
-> **Flash-time configuration** _(on the unmerged `feat/ap-wpa2-and-web-hardening` branch)_:
+> **Flash-time configuration** (on `main`; not in any published release yet):
 > a collapsed *Set Wi-Fi and AP security while flashing* panel writes a settings seed to
 > the board, so a headless `eth` / `wifi` board can be given its Wi-Fi mode, its WPA2
 > access-point passphrase, and its **registrar mode** at install time — the only place a
@@ -165,7 +165,7 @@ Out of the box the registrar is in **`open` mode** — it challenges nothing, so
 can reach port 5060 can register as any extension and can tear down calls. That is fine
 for the demo you just ran and not fine for anything else.
 
-The path, from the dashboard's *Extension Registration & Onboarding* panel _(branch)_:
+The path, from the dashboard's *Extension Registration & Onboarding* panel:
 
 1. Switch to **`learn`** and let your phones register — they are adopted trust-on-first-use, keyed by MAC.
 2. Check the adopted roster and **Secure** each device you recognise. Forget anything you don't.

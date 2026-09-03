@@ -90,7 +90,7 @@ When a pool is exhausted:
 
 When a client advertises codecs other than G.711 (µ-law / a-law), Pocket-Dial rewrites the SDP offer to remove non-G.711 codec lines. This ensures interoperability with hardware desk phones and prevents codec negotiation failures.
 
-> **SDP admission gate** — on branch `feat/sdp-negotiation-invite-auth`, not yet merged. Every SDP body is structurally checked once, before any decoder runs and before it can be relayed, against flat limits (body ≤ 4 KB, ≤ 256 lines, ≤ 40 tokens per line) with the RFC 5939 capability-negotiation attributes refused outright. The reasoning is that a PBX which relays bodies untouched — this one does, on hold/resume and peer-to-peer legs — is also the *delivery vector* for a peer phone's own parser bugs. See [Security](Security#sdp-admission-gate).
+> **SDP admission gate** — on `main`, in no published release. Every SDP body is structurally checked once, before any decoder runs and before it can be relayed, against flat limits (body ≤ 4 KB, ≤ 256 lines, ≤ 40 tokens per line) with the RFC 5939 capability-negotiation attributes refused outright. The reasoning is that a PBX which relays bodies untouched — this one does, on hold/resume and peer-to-peer legs — is also the *delivery vector* for a peer phone's own parser bugs. See [Security](Security#sdp-admission-gate).
 
 ## Rate Limiting
 
