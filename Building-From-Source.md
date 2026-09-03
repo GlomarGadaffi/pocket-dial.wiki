@@ -2,7 +2,7 @@
 
 | Build path | When to use |
 |---|---|
-| ESP-IDF v5.1 - v6.0.1 | Production firmware for any supported ESP32 board |
+| ESP-IDF **v6.0 or later** | Production firmware for any supported ESP32 board. v6.0 is the enforced floor: `main/CMakeLists.txt` stops the build at configure time on anything older, because LEDC/GPIO/SPI/I2C were split out of the monolithic `driver` component after v5.2 and this project requires them by their split names. CI and the release workflow both build on v6.0.1. |
 | Arduino IDE | If you prefer Arduino over ESP-IDF |
 | Desktop CMake | Running the SIP engine on Linux, macOS, or Windows for testing or CI |
 
