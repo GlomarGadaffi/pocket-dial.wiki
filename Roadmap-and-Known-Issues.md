@@ -6,6 +6,23 @@
 
 ## Open Issues
 
+### [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151) — Flash-time registrar mode writes to the wrong NVS namespace
+
+**Priority:** High | **Status:** confirmed on hardware, open
+
+`DeviceConfig::applyFlashSeed()` writes the seed's `regMode` to NVS namespace `storage`;
+`Registrar::loadMode()` reads it from `pbxcfg`. The value never arrives, so the `cfgseed`
+registrar-mode field has never worked on any release. It was masked until v1.4.0 by a second
+bug that stopped the seed being written at all.
+
+Three documents describe this as *the only* way to put a headless `eth`/`wifi` board into
+`learn` or `secure` before first boot. It is not, and once such a board is provisioned its
+HTTP plane is dark — leaving only the unreliable `*4887` star-code. A headless board is
+effectively stuck in `open`. The dashboard and `POST /api/registrar` paths are unaffected;
+they use `pbxcfg` on both sides.
+
+---
+
 ### [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) — Register-beep INVITE retransmission flood
 
 **Priority:** High | **Status:** confirmed on hardware, open

@@ -50,7 +50,7 @@ The registrar's admission mode (`open` / `learn` / `secure`) is a **runtime** NV
 
 > **Do not try to set it with a compiler flag.** `POCKETDIAL_OPEN_REGISTRAR` is `#define`d **unconditionally** at the top of `src/SIP/RequestsHandler.hpp`, so a `-UPOCKETDIAL_OPEN_REGISTRAR` on the command line is undone by the header and has no effect. Earlier guidance on this wiki recommended it; it never worked.
 
-Set the mode from the dashboard's *Extension Registration & Onboarding* panel, from `POST /api/registrar`, or — on a headless board, before first boot — from the browser flasher's flash-time `cfgseed` record. See [Security](Security#choosing-a-registrar-mode).
+Set the mode from the dashboard's *Extension Registration & Onboarding* panel or from `POST /api/registrar`. The browser flasher's flash-time `cfgseed` record also offers a registrar-mode control, but it **does not currently work** ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)): the value is written to NVS namespace `storage` while the registrar reads `pbxcfg`. On a headless board there is currently no working way to leave `open` before first boot. See [Security](Security#choosing-a-registrar-mode).
 
 ---
 

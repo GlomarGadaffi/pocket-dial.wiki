@@ -27,10 +27,11 @@ first.
 > **Flash-time configuration** (shipped in v1.3.0; it did not actually write anything
 > until the manifest fix — see the note below):
 > a collapsed *Set Wi-Fi and AP security while flashing* panel writes a settings seed to
-> the board, so a headless `eth` / `wifi` board can be given its Wi-Fi mode, its WPA2
-> access-point passphrase, and its **registrar mode** at install time — the only place a
-> human ever sees a generated passphrase, or can pick a registrar mode, on a board with no
-> screen before first boot. It is **opt-in and off by default**: while
+> the board, so a headless `eth` / `wifi` board can be given its Wi-Fi mode and its WPA2
+> access-point passphrase at install time — the only place a human ever sees a generated
+> passphrase on a board with no screen before first boot. The panel also offers a
+> **registrar mode**, but that control does not currently take effect: see the second note
+> below. It is **opt-in and off by default**: while
 > unchecked the flasher writes nothing there, so reflashing a configured board never
 > clobbers its passphrase. Every control has a *Leave as is* position.
 >
@@ -38,8 +39,14 @@ first.
 > partition magic against `0xAA50` where the little-endian read is `0x50AA`, so the
 > `cfgseed_offset` field was silently omitted from every manifest ever generated, and the
 > flasher — reading a missing offset as "this release predates flash-time configuration" —
-> warned and wrote nothing. The v1.3.0 manifest has since been backfilled in place, so both
-> v1.3.0 and v1.4.0 work today.
+> warned and wrote nothing. The v1.3.0 manifest has since been backfilled in place, so the
+> Wi-Fi mode, AP security and passphrase fields work on both v1.3.0 and v1.4.0 today —
+> confirmed on hardware by dumping NVS off a board after flashing.
+>
+> **The registrar-mode control still does nothing** ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)), for an
+> unrelated second reason: the seed writes `reg_mode` into NVS namespace `storage` while the
+> registrar reads `pbxcfg`. That has never worked on any release. A headless board therefore
+> cannot be put into `learn` or `secure` before first boot, despite what the panel implies.
 
 ### The manual route
 

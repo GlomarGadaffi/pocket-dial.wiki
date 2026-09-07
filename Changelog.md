@@ -30,9 +30,11 @@ which is why it is a minor bump and not a patch.
 - **The browser flasher can seed flash-time configuration.** The manifest generator
   compared partition magic against `0xAA50` where the little-endian read is `0x50AA`, so
   `cfgseed_offset` was omitted from *every manifest ever generated* — meaning the flasher's
-  Wi-Fi / AP-security / registrar-mode panel has never actually written anything, on any
-  release. v1.4.0 is the first release whose manifest carries the field natively; the
-  v1.3.0 manifest was backfilled in place rather than re-tagged.
+  flash-time panel has never actually written anything, on any release. v1.4.0 is the first
+  release whose manifest carries the field natively; the v1.3.0 manifest was backfilled in
+  place rather than re-tagged. Verified on hardware: the seed is now written, read and
+  applied. **The registrar-mode field of that panel is still inert** for a separate reason
+  — see [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151) under known issues.
 - **The Arduino sketch path is removed** ([#144](https://github.com/GlomarGadaffi/pocket-dial/issues/144)). It had not compiled since
   June 1, 2026 and nothing verified it. ESP-IDF **v6.0 or newer** is now the only supported
   firmware toolchain — see [Building From Source](Building-From-Source).
@@ -43,6 +45,7 @@ which is why it is a minor bump and not a patch.
 |---|---|
 | [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) | `Via` `received=` is stamped with the server's own IP instead of the sender's, contrary to RFC 3261 §18.2.1. It misdirects responses to a sender behind NAT. |
 | [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) | The register-beep INVITE retransmits roughly 55 times in 8 seconds and continues past its own CANCEL. An endpoint that does not answer it (a 486 suffices) will exhaust the board's message pool, after which unrelated signalling is dropped silently. |
+| [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151) | The `cfgseed` `regMode` field is written to NVS namespace `storage` but the registrar reads `pbxcfg`, so flash-time registrar mode has never worked on any release. A headless `eth`/`wifi` board cannot be moved off `open` before first boot, and its HTTP plane is dark once provisioned. |
 
 ---
 
@@ -76,7 +79,7 @@ Web-plane and link-layer hardening. Every control below defaults to **off**.
 
 **Flash-time configuration**
 - New `cfgseed` partition and a corresponding opt-in panel in the browser flasher, for configuring Wi-Fi mode, AP security, and registrar mode at install time. Off by default, with a *Leave as is* position on every control, so reflashing a configured board never clobbers its passphrase.
-- The `regMode` field (byte 13, flag bit 5) is the **only** way to set the registrar mode on a headless board before first boot. `kSeedVersion` was deliberately **not** bumped: every reader ignores flags it does not recognise, so old firmware skips the field and applies the rest while new firmware leaves `reg_mode` alone when the bit is clear. Bumping the version would instead have made older firmware reject the whole record.
+- The `regMode` field (byte 13, flag bit 5) was intended as the **only** way to set the registrar mode on a headless board before first boot. It does not work — see [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151); the value lands in the wrong NVS namespace and the registrar never reads it. `kSeedVersion` was deliberately **not** bumped: every reader ignores flags it does not recognise, so old firmware skips the field and applies the rest while new firmware leaves `reg_mode` alone when the bit is clear. Bumping the version would instead have made older firmware reject the whole record.
 
 **SIP plane, in the same fast-forward**
 - **SDP admission gate** — every SDP body structurally checked once, before any decoder runs and before it can be relayed, against flat allocation-free limits, with the RFC 5939 / 6871 / 7104 capability-negotiation attributes refused outright. Motivated by the UNISOC T612 VoLTE RCE, where an `a=acap` decoder recursed per token until the modem's task stack overflowed — a body this PBX used to relay verbatim to the held party.
