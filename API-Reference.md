@@ -9,10 +9,11 @@ DHCP-assigned on Ethernet) — `8080` on the desktop build via `--web`.
 > dispatch in `src/Helpers/HttpServer.cpp` (`handleClient()`) is the source of truth over
 > both.
 
-> **Status:** describes `main` as of **2026-09-03** (commit `e631fc2`). Everything here is
-> on `main` and **in no published release** — the newest tag is `v1.3.0-pre-alpha`. Against
-> a release build, the CSRF token, the security headers, and the `/api/ap-security` and
-> `/api/registrar` endpoints do not exist.
+> **Status:** describes `main` as of **2026-09-06**, which is also **v1.4.0**. Everything
+> here is in the published release, the CSRF token, the security headers and the
+> `/api/ap-security` and `/api/registrar` endpoints included. Note that on a *provisioned*
+> device the HTTP listener is dark by default — read §0 below before concluding an endpoint
+> is missing.
 
 ---
 

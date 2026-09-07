@@ -2,16 +2,20 @@
 
 **Pocket-Dial** is a self-contained, enterprise-capable SIP PBX that runs on a ~$10 ESP32-S3 microcontroller. It implements the full SIP signaling stack in C++17, routes peer-to-peer RTP audio between clients without server-side transcoding, and ships a retro CGA-style touchscreen and web dashboard — all from firmware that fits on a commodity microcontroller.
 
-**Current stable release:** [v1.2.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) — released June 4, 2026. A newer pre-release, [v1.3.0-pre-alpha](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0-pre-alpha) (June 24), adds call parking, paging zones, BLF/presence, session timers, and hold/resume.
+**Current stable release:** [v1.4.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.4.0) — released September 6, 2026. The release before it, [v1.3.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0) (September 4), is the large one: it turned a SIP registrar and proxy into a small PBX with an admin plane you can lock down.
 
-> **`main` has moved a long way past the newest tag.** The entire security stack — WPA2 on
-> the access point, the admin PIN and dark-by-default HTTP plane, SIP digest auth with
-> selectable registrar modes, per-session CSRF tokens, security headers, the SDP admission
-> gate — plus the browser flasher, server-mixed conferencing, the dial plan and the
-> PCAP/trace endpoints are all on `main` and **in no published release**. A device flashed
-> from a release is materially less hardened than one built from source. See
-> [Changelog](Changelog) for the split, and [Security](Security) for what it means in
-> practice.
+> **The security stack is in the published releases now.** WPA2 on the access point, the
+> admin PIN and dark-by-default HTTP plane, SIP digest auth with selectable registrar
+> modes, per-session CSRF tokens, security headers and the SDP admission gate all shipped
+> in v1.3.0, alongside the browser flasher, server-mixed conferencing, the dial plan and
+> the PCAP/trace endpoints. An earlier version of this page told you a release device was
+> materially less hardened than a source build; that has not been true since September 4.
+>
+> What is still true, and matters more: **every one of those controls is opt-in and off by
+> default.** Flashing a release does not harden a device — configuring it does. A board
+> nobody configured has an open access point, an `open` registrar, plain HTTP and unsigned
+> OTA regardless of where its firmware came from. See [Security](Security) for what to turn
+> on, and [Changelog](Changelog) for what landed when.
 
 [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) has **merged**: the project is now Apache 2.0 and carries the vendor-agnostic anchored-media extension point — see [Architecture](Architecture) and [Changelog](Changelog).
 
@@ -33,7 +37,7 @@
 | [Home](Home) | Project overview, quick orientation (this page) |
 | [Quick Start](Quick-Start) | Flash prebuilt firmware and make your first call in < 15 minutes |
 | [Hardware Guide](Hardware-Guide) | Supported boards, pin maps, BOM, assembly notes |
-| [Building From Source](Building-From-Source) | ESP-IDF, Arduino IDE, and desktop CMake build instructions |
+| [Building From Source](Building-From-Source) | ESP-IDF and desktop CMake build instructions |
 | [Architecture](Architecture) | SIP stack design, RTP routing model, FreeRTOS task layout |
 | [Configuration & Scaling](Configuration-and-Scaling) | Pool sizing, hardware tiers, build flags, graceful degradation |
 | [API Reference](API-Reference) | HTTP dashboard API endpoints |

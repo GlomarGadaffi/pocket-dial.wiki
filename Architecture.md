@@ -51,7 +51,7 @@ Blind transfer (`REFER`, RFC 3515), attended transfer, hold/resume (re-INVITE + 
 
 ## Anchored Media (opt-in)
 
-> **Status:** merged ([PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92)), on `main`, in no published release.
+> **Status:** merged ([PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92)) and released in v1.3.0.
 
 `src/SIP/AnchorClient.hpp` defines an interface for bridging a call to an external audio system (a SIP trunk, a recording server, an AI voice pipeline — anything that can consume/produce G.711 PCM). `MediaBridge` is the RTP↔`AnchorClient` glue; `TelephonyProvider`/`TelephonyApiConfig` are a registry/credential-table for selecting which `AnchorClient` implementation runs. `MixBus` is a separate, tested N-way audio mixer (int32 accumulate, saturate exactly once — see the worked math in `docs/CONFERENCE_MIXER.md`).
 
@@ -90,7 +90,7 @@ When a pool is exhausted:
 
 When a client advertises codecs other than G.711 (µ-law / a-law), Pocket-Dial rewrites the SDP offer to remove non-G.711 codec lines. This ensures interoperability with hardware desk phones and prevents codec negotiation failures.
 
-> **SDP admission gate** — on `main`, in no published release. Every SDP body is structurally checked once, before any decoder runs and before it can be relayed, against flat limits (body ≤ 4 KB, ≤ 256 lines, ≤ 40 tokens per line) with the RFC 5939 capability-negotiation attributes refused outright. The reasoning is that a PBX which relays bodies untouched — this one does, on hold/resume and peer-to-peer legs — is also the *delivery vector* for a peer phone's own parser bugs. See [Security](Security#sdp-admission-gate).
+> **SDP admission gate** — shipped in v1.3.0. Every SDP body is structurally checked once, before any decoder runs and before it can be relayed, against flat limits (body ≤ 4 KB, ≤ 256 lines, ≤ 40 tokens per line) with the RFC 5939 capability-negotiation attributes refused outright. The reasoning is that a PBX which relays bodies untouched — this one does, on hold/resume and peer-to-peer legs — is also the *delivery vector* for a peer phone's own parser bugs. See [Security](Security#sdp-admission-gate).
 
 ## Rate Limiting
 

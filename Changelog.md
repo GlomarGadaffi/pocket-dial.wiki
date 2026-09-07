@@ -1,12 +1,54 @@
 # Changelog
 
-> **Releases lag `main` substantially.** The newest tag is `v1.3.0-pre-alpha` (June 24, 2026). Everything in the "unreleased" sections below is on `main` and **in no published release** — including all of the security work. A device flashed from a release is materially less hardened than one built from source.
+> **The repo's [`CHANGELOG.md`](https://github.com/GlomarGadaffi/pocket-dial/blob/main/CHANGELOG.md) is the authoritative record** and
+> wins if it and this page disagree. This page is the operator-facing narrative and is
+> maintained by hand, which is how it once fell two releases behind.
+>
+> The newest tag is **v1.4.0** (September 6, 2026). Releases no longer lag `main`: the
+> security work described below shipped in v1.3.0. It is all **opt-in and off by default**,
+> so a release device is only as hardened as its configuration — see [Security](Security).
 
 ---
 
-## Unreleased — merged to `main` as `e631fc2`, September 3, 2026
+## v1.4.0 — September 6, 2026
 
-Web-plane and link-layer hardening. On `main`, **in no published release**.
+Small, but two of its changes alter what the firmware does rather than how it is built,
+which is why it is a minor bump and not a patch.
+
+- **A call transfer can no longer be forged.** `onRefer` never checked *where* a REFER came
+  from, so any host that could reach UDP 5060 and learn a live Call-ID could transfer a
+  call in progress to a destination of its choosing, with no participation from either real
+  party. `Replaces` widened it — a REFER could name a second dialog the sender was not a leg
+  of, splicing two unrelated calls together. Both paths now check the request's source
+  against the dialog's own legs and answer **403 Forbidden** otherwise
+  ([#133](https://github.com/GlomarGadaffi/pocket-dial/issues/133)).
+- **Zero-touch provisioning works on Ethernet builds for the first time.** The ARP lookup
+  behind device adoption probed the two Wi-Fi netifs and nothing else. An Ethernet build
+  has neither, so every lookup silently missed, the device registry stayed permanently
+  empty, and `GET /config/<mac>.cfg` returned 404 for every phone on the entire `eth`
+  family. Verified on a LilyGO T-ETH-Elite S3 ([#103](https://github.com/GlomarGadaffi/pocket-dial/issues/103)).
+- **The browser flasher can seed flash-time configuration.** The manifest generator
+  compared partition magic against `0xAA50` where the little-endian read is `0x50AA`, so
+  `cfgseed_offset` was omitted from *every manifest ever generated* — meaning the flasher's
+  Wi-Fi / AP-security / registrar-mode panel has never actually written anything, on any
+  release. v1.4.0 is the first release whose manifest carries the field natively; the
+  v1.3.0 manifest was backfilled in place rather than re-tagged.
+- **The Arduino sketch path is removed** ([#144](https://github.com/GlomarGadaffi/pocket-dial/issues/144)). It had not compiled since
+  June 1, 2026 and nothing verified it. ESP-IDF **v6.0 or newer** is now the only supported
+  firmware toolchain — see [Building From Source](Building-From-Source).
+
+**Known issues in this release.** Both are confirmed and open:
+
+| | |
+|---|---|
+| [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) | `Via` `received=` is stamped with the server's own IP instead of the sender's, contrary to RFC 3261 §18.2.1. It misdirects responses to a sender behind NAT. |
+| [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) | The register-beep INVITE retransmits roughly 55 times in 8 seconds and continues past its own CANCEL. An endpoint that does not answer it (a 486 suffices) will exhaust the board's message pool, after which unrelated signalling is dropped silently. |
+
+---
+
+## v1.3.0 — September 4, 2026 — merged to `main` as `e631fc2`, September 3
+
+Web-plane and link-layer hardening. Every control below defaults to **off**.
 
 **SoftAP WPA2 (opt-in, default off)**
 - `WIFI_AUTH_WPA2_PSK` on the standalone access point, behind the NVS flag `ap_secure`. **Defaults to off** so a firmware update cannot strand a deployed fleet — turning it on forces every associated phone to be re-paired, which is an operator decision, not an update's.
@@ -45,9 +87,9 @@ See [Security](Security) for the operator-facing version.
 
 ---
 
-## Unreleased — earlier merges since `v1.3.0-pre-alpha`
+## Also in v1.3.0 — earlier merges since `v1.3.0-pre-alpha`
 
-Also on `main` and absent from every published build:
+Also released in v1.3.0:
 
 | Change | Notes |
 |---|---|

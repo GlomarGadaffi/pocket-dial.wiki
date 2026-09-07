@@ -21,10 +21,11 @@ NVS (saved Wi-Fi, admin PIN, extensions) unless you tick *Erase the whole chip f
 Nothing is uploaded anywhere.
 
 Web Serial exists only in those browsers, on desktop — not Firefox, not Safari, not
-mobile. Close anything holding the COM port (`idf.py monitor`, PuTTY, the Arduino IDE)
+mobile. Close anything holding the COM port (`idf.py monitor`, PuTTY, any serial terminal)
 first.
 
-> **Flash-time configuration** (on `main`; not in any published release yet):
+> **Flash-time configuration** (shipped in v1.3.0; it did not actually write anything
+> until the manifest fix — see the note below):
 > a collapsed *Set Wi-Fi and AP security while flashing* panel writes a settings seed to
 > the board, so a headless `eth` / `wifi` board can be given its Wi-Fi mode, its WPA2
 > access-point passphrase, and its **registrar mode** at install time — the only place a
@@ -32,18 +33,28 @@ first.
 > screen before first boot. It is **opt-in and off by default**: while
 > unchecked the flasher writes nothing there, so reflashing a configured board never
 > clobbers its passphrase. Every control has a *Leave as is* position.
+>
+> **It did not work before v1.4.0.** The release workflow's manifest generator compared
+> partition magic against `0xAA50` where the little-endian read is `0x50AA`, so the
+> `cfgseed_offset` field was silently omitted from every manifest ever generated, and the
+> flasher — reading a missing offset as "this release predates flash-time configuration" —
+> warned and wrote nothing. The v1.3.0 manifest has since been backfilled in place, so both
+> v1.3.0 and v1.4.0 work today.
 
 ### The manual route
 
-Go to the [v1.2.0 release page](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.2.0) and download the firmware bundle that matches your hardware:
+Go to the [v1.4.0 release page](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.4.0) and download the firmware bundle
+that matches your hardware. Bundles are named `<chip>-<transport>`:
 
 | Hardware | Firmware variant |
 |---|---|
-| Guition JC3248W535 display board | `*-display-*` bundle |
-| Waveshare ESP32-S3-ETH / LilyGO W5500 | `*-ethernet-*` bundle |
-| Any generic ESP32-S3 DevKit | `*-wifi-*` bundle |
+| Guition JC3248W535 display board | `esp32s3-display` |
+| Waveshare ESP32-S3-ETH / LilyGO T-ETH-Elite (W5500) | `esp32s3-eth` |
+| Any generic ESP32-S3 DevKit | `esp32s3-wifi` |
 
-Each bundle contains bootloader, partition table, and application binaries, plus a flasher-args JSON file.
+Each bundle contains bootloader, partition table, OTA data and application binaries, plus a
+`flasher_args-<variant>.json` giving the offsets and flash settings. `SHA256SUMS` covers
+every asset in the release.
 
 ---
 

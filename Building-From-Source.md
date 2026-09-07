@@ -3,7 +3,6 @@
 | Build path | When to use |
 |---|---|
 | ESP-IDF **v6.0 or later** | Production firmware for any supported ESP32 board. v6.0 is the enforced floor: `main/CMakeLists.txt` stops the build at configure time on anything older, because LEDC/GPIO/SPI/I2C were split out of the monolithic `driver` component after v5.2 and this project requires them by their split names. CI and the release workflow both build on v6.0.1. |
-| Arduino IDE | If you prefer Arduino over ESP-IDF |
 | Desktop CMake | Running the SIP engine on Linux, macOS, or Windows for testing or CI |
 
 ---
@@ -55,25 +54,23 @@ Set the mode from the dashboard's *Extension Registration & Onboarding* panel, f
 
 ---
 
-## Arduino IDE Build
+## Arduino IDE Build — removed in v1.4.0
 
-> **Status:** [Issue #41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) is closed on the strength of a **static audit** of every platform guard — nobody has actually compiled this under Arduino IDE. `HttpServer` and `OtaUpdater` guard on `ESP_PLATFORM` alone with no `ESP32`/`ARDUINO` fallback, and both are compiled into every sketch. Against the documented minimum (**ESP32 Arduino Core ≥ 3.0**, built as an ESP-IDF component, which does define `ESP_PLATFORM`) that is fine; on a 2.x core it would not be. Install a 3.x core, and treat this path as unverified.
+`sketches/` was deleted ([#144](https://github.com/GlomarGadaffi/pocket-dial/issues/144)). It was a second, parallel build of the
+same firmware that nothing verified, and it had not compiled since 2026-06-01, when
+`HttpServer`'s third constructor parameter changed from a reference to a pointer. Nobody
+noticed for three months, which is the clearest evidence available that nothing depended
+on it.
 
-1. Install Arduino IDE 2.x and the `esp32` board package from Espressif
-2. Open the sketch from `/sketches/` for your board
-3. Set the board to **ESP32S3 Dev Module**
-4. Set PSRAM to **OPI PSRAM** for the JC3248W535
-5. Click **Verify** before flashing
+It was removed by decision, not because it was unfixable: with arduino-cli 1.5.2 and ESP32
+Arduino Core 3.3.11 a one-character fix gets **three of the five** sketches building for
+`esp32:esp32:esp32s3`. The other two need a third-party display library and an unresolved
+LAN8720 Ethernet issue ([#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41), [#143](https://github.com/GlomarGadaffi/pocket-dial/issues/143)). Getting even that far
+also needed two things the repo never carried: every `src/` subdirectory on the include
+path, and a partition scheme larger than the 1.2 MB default. Keeping the path meant a
+second toolchain in CI and in the contributor docs for something nothing shipped from.
 
-The expanded platform detection guard:
-
-```cpp
-// Before (ESP-IDF only):
-#if defined(ESP_PLATFORM)
-
-// After (ESP-IDF + Arduino IDE):
-#if defined(ESP_PLATFORM) || defined(ESP32) || defined(ARDUINO)
-```
+Use the ESP-IDF build above.
 
 ---
 
@@ -112,7 +109,6 @@ cmake --build build
 ```
 /src/          Core cross-platform SIP engine (C++17, no ESP-IDF dependency)
 /main/         ESP32-S3 entry points, FreeRTOS task setup, driver initialization
-/sketches/     Arduino IDE sketch templates for each supported board
 /docs/         SCALING.md, HARDWARE.md, and other reference docs
 /tests/load/   Stress test scripts and findings (STRESS_FINDINGS.md)
 ISSUES.md      Architectural roadmap and resolved issue log

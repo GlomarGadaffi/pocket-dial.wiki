@@ -1,11 +1,16 @@
 # Security
 
-> **Status of this page:** describes `main` as of **2026-09-03** (commit `e631fc2`).
-> Everything below is on `main` and **in no published release** — the newest tag is still
-> `v1.3.0-pre-alpha`. A device flashed from a published release therefore has **much less**
-> of what follows than one built from `main`: no WPA2 access point, no CSRF token, no
-> security headers, no registrar-mode controls, no SDP admission gate. If you are running
-> a release build, read this page as a description of what you get by rebuilding.
+> **Status of this page:** describes `main` as of **2026-09-06**, which is also **v1.4.0**.
+> Everything below is in the published releases — the security stack shipped in v1.3.0, so
+> there is no longer a rebuild-to-get-it gap, and an earlier version of this page saying
+> otherwise is obsolete.
+>
+> What has not changed is the part that actually decides your posture: **these controls are
+> opt-in and off by default.** Flashing a release gives you none of WPA2, an admin PIN, a
+> `secure` registrar, or a dark HTTP plane — configuring the device does. A board nobody
+> configured has an open access point, an `open` registrar, plain HTTP and unsigned OTA,
+> whether its firmware came from a release or from source. Read this page as the list of
+> what to turn on.
 
 The repo's `docs/THREAT_MODEL.md` is the maintained, STRIDE-structured source of truth and
 wins if this page and it disagree. This page is the operator-facing summary.

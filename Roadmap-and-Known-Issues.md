@@ -1,12 +1,42 @@
 # Roadmap and Known Issues
 
-**Last updated:** September 3, 2026 — reflects `main` at commit `e631fc2`.
+**Last updated:** September 6, 2026 — reflects `main` at **v1.4.0**.
 
 ---
 
 ## Open Issues
 
-### [#82](https://github.com/GlomarGadaffi/pocket-dial/issues/82) — ARM Linux port + Orbic RC400L installer target (via EFF rayhunter)
+### [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) — Register-beep INVITE retransmission flood
+
+**Priority:** High | **Status:** confirmed on hardware, open
+
+The register-beep INVITE retransmits roughly 55 times in 8 seconds and keeps retransmitting
+after its own CANCEL. Any endpoint that does not answer it — a `486` is enough — drives the
+board's message pool to exhaustion, after which **unrelated signalling is dropped
+silently**. It bites synthetic test clients first, but any phone that ignores the beep will
+trigger it. `tests/sipp/ooc.xml` shows the minimal correct response.
+
+---
+
+### [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) — `Via` `received=` carries the server's own IP
+
+**Priority:** High | **Status:** confirmed on hardware, open
+
+RFC 3261 §18.2.1 says a server adding `received=` to the topmost `Via` must set it to the
+**sender's** source address. Pocket-Dial stamps its own. Responses to a sender behind NAT
+are therefore misdirected. The header is hand-rolled at many sites rather than built
+centrally, which is most of the work in fixing it.
+
+---
+
+### [#145](https://github.com/GlomarGadaffi/pocket-dial/issues/145) — `mix_sum4_s16.S` has no `#ifdef` guard
+
+**Priority:** Low | **Status:** open
+
+The assembly mixer has no guard, while its scalar twin is wrapped in
+`#ifndef POCKETDIAL_MIXBUS_PIE` — a one-sided pairing. Both can end up compiled in.
+
+---
 
 ### [#80](https://github.com/GlomarGadaffi/pocket-dial/issues/80) — SD card support on JC3248W535
 
@@ -31,22 +61,6 @@ Required test cases:
 
 ---
 
-### [#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) — Arduino IDE platform detection guards
-
-**Risk:** Low | **Status:** closed by static audit, never compile-verified
-
-`ISSUES.md` records this as resolved via a full static audit of every platform guard in `src/`, `main/`, and `sketches/` — but with **no Arduino IDE or toolchain available to actually compile it**. One flagged gap was deliberately left unchanged: `HttpServer` and `OtaUpdater` guard on `ESP_PLATFORM` alone with no `ESP32`/`ARDUINO` fallback, and both are compiled into every Arduino sketch. Against the documented minimum (ESP32 Arduino Core ≥ 3.0, which is built as an ESP-IDF component and defines `ESP_PLATFORM`) this is not a live gap; on a 2.x core it would be. Treat Arduino builds as unverified until someone runs one.
-
----
-
-### [#64](https://github.com/GlomarGadaffi/pocket-dial/issues/64) — Document open registrar and admin UI risks
-
-**Priority:** High | **Labels:** security
-
-> **The issue text is now stale.** The HTTP admin dashboard **does** have authentication — an admin PIN plus a server-side session, on `main` — and the listen socket is dark by default once provisioned. `POCKETDIAL_OPEN_REGISTRAR` no longer decides policy on its own; it seeds a default for a runtime NVS-backed mode, and digest auth is implemented. What remains true is that the shipped default mode is still `open`. See [Security](Security).
-
----
-
 ## Feature Backlog
 
 ### Remaining
@@ -61,9 +75,9 @@ Required test cases:
 
 **Multi-vendor provisioning and DHCP Option 66.** Extends the Yealink renderer that shipped with #35.
 
-### Landed on `main`, not in any release
+### Landed in v1.3.0
 
-Merged as `e631fc2` on 2026-09-03. On `main`, absent from every published build:
+Merged as `e631fc2` on 2026-09-03, released September 4:
 
 | Item | Notes |
 |---|---|
@@ -115,3 +129,8 @@ Issues #83, #86, #87, #88, #89 tracked work on a private commercial SIP-trunk co
 | Directed / group call pickup (`ISSUES.md` #68) | `**<ext>` and `*8` |
 | Dial plan (`ISSUES.md` #69) | Bounded pattern → action table generalizing ring groups |
 | Local N-way conference (`ISSUES.md` #75) | `MixBus` wired into `MediaBridge`, dialable as extension `888` |
+| REFER source authorization (#133) | `onRefer` gates on the dialog's own source IPs, for the referred dialog and the `Replaces` target separately. Before v1.4.0 an off-path host that knew a Call-ID could transfer a call in progress |
+| Ethernet ARP lookup (#103) | `pdLookupMac()` now probes `ETH_DEF`, not only the two Wi-Fi netifs. Zero-touch provisioning had never worked on any `eth` build |
+| Multi-host concurrency measurement (#79) | Two distinct source hosts, 50 offered calls: exactly 32 accepted, 18 rejected `503`, zero drops. The call pool is **global, not per-source** |
+| Arduino sketch path removed (#144, #41) | Deleted in v1.4.0. It had not compiled since 2026-06-01; ESP-IDF v6.0+ is the only supported toolchain |
+| Open-registrar / admin-UI risk documentation (#64) | Closed. The dashboard has an admin PIN plus a server-side session and is dark by default once provisioned; the shipped registrar default is still `open` |
