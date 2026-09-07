@@ -263,7 +263,7 @@ real, tested, and unreachable. Two operator paths now write it:
 |---|---|
 | **Dashboard** | The *Extension Registration & Onboarding* panel: a mode selector plus the adopted roster, with Secure / Forget buttons per device |
 | **API** | `GET`/`POST /api/registrar` and `POST /api/registrar/device` — see [API Reference](API-Reference#3a-registrar-administration) |
-| **At flash time** | The `regMode` field in the `cfgseed` record, settable from the browser flasher. **Intended as the only way to set it on a headless board before first boot — but it does not work** ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)): the value is written to NVS namespace `storage` while the registrar reads `pbxcfg`, on every release to date |
+| **At flash time** | The `regMode` field in the `cfgseed` record, settable from the browser flasher. **The only way to set it on a headless board before first boot.** Requires **v1.4.1+** — on v1.3.0/v1.4.0 it wrote to the wrong NVS namespace and did nothing ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)) |
 
 **Switching to `secure` while no extension is yet secured is refused with `409`** unless
 you resend with `confirm=LOCKOUT`. That transition digest-challenges every `REGISTER` at
@@ -349,7 +349,7 @@ The device is an appliance on a local link. These are real and documented, not h
 - [ ] **Turn WPA2 on** and record the passphrase **before** the access point restarts
 - [ ] **Move the registrar off `open`.** It is the shipped default and challenges nothing. Run `learn` to adopt the fleet, secure each device, then switch to `secure`
 - [ ] If you use Learn mode, keep the window **short and supervised**, verify the adopted roster, then close it — left open it is functionally an open registrar for unclaimed extensions
-- [ ] On a headless board, be aware there is currently **no working way** to leave `open` before first boot: the `cfgseed` registrar-mode field is broken ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)) and the HTTP plane goes dark once provisioned. Plan to set the mode over the API during the provisioning window, before the board darkens
+- [ ] On a headless board, set the registrar mode at flash time via `cfgseed` — there is no screen to drive the dashboard from on first boot. **Check you are on v1.4.1+**: older builds accepted the setting and silently ignored it ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)), so verify with `GET /api/registrar` rather than trusting the flasher's confirmation
 - [ ] Put the device on a wired VLAN or behind a NAT that restricts who can reach ports 80 and 5060
 - [ ] Treat port 80 as an internal management interface, never a public service
 - [ ] **Never** expose port 5060 or port 80 to the public internet

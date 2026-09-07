@@ -2,7 +2,7 @@
 
 **Pocket-Dial** is a self-contained, enterprise-capable SIP PBX that runs on a ~$10 ESP32-S3 microcontroller. It implements the full SIP signaling stack in C++17, routes peer-to-peer RTP audio between clients without server-side transcoding, and ships a retro CGA-style touchscreen and web dashboard — all from firmware that fits on a commodity microcontroller.
 
-**Current stable release:** [v1.4.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.4.0) — released September 6, 2026. The release before it, [v1.3.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0) (September 4), is the large one: it turned a SIP registrar and proxy into a small PBX with an admin plane you can lock down.
+**Current stable release:** [v1.4.1](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.4.1) — released September 7, 2026, a one-bug patch on [v1.4.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.4.0) (September 6). The release before it, [v1.3.0](https://github.com/GlomarGadaffi/pocket-dial/releases/tag/v1.3.0) (September 4), is the large one: it turned a SIP registrar and proxy into a small PBX with an admin plane you can lock down.
 
 > **The security stack is in the published releases now.** WPA2 on the access point, the
 > admin PIN and dark-by-default HTTP plane, SIP digest auth with selectable registrar
