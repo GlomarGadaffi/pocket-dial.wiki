@@ -1,137 +1,133 @@
-# Roadmap and Known Issues
+# Roadmap
 
-**Last updated:** September 7, 2026 — reflects `main` at **v1.4.1**.
+**Last updated:** October 26, 2026. Reflects `main` after v1.6.0 (released 2026-10-20) and the v1.7.0 release candidates.
 
----
-
-## Open Issues
-
-### [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) — Register-beep INVITE retransmission flood
-
-**Priority:** High | **Status:** confirmed on hardware, open
-
-The register-beep INVITE retransmits roughly 55 times in 8 seconds and keeps retransmitting
-after its own CANCEL. Any endpoint that does not answer it — a `486` is enough — drives the
-board's message pool to exhaustion, after which **unrelated signalling is dropped
-silently**. It bites synthetic test clients first, but any phone that ignores the beep will
-trigger it. `tests/sipp/ooc.xml` shows the minimal correct response.
+The authoritative plan is the [GitHub milestones](https://github.com/GlomarGadaffi/pocket-dial/milestones). This page summarises them. Milestone contents move as work lands; the issue tracker is always newer than this page.
 
 ---
 
-### [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) — `Via` `received=` carries the server's own IP
+## Where we are
 
-**Priority:** High | **Status:** confirmed on hardware, open
+| Milestone | Theme | State |
+|---|---|---|
+| v1.6.0 | Safe to leave running | Released 2026-10-20 |
+| v1.7.0 | Every call leg torn down exactly once | Release candidates out (rc.1, rc.2). No open issues. Scope freezes 2026-11-06; release is planned for 2026-11-10 |
+| v1.8.0 | No crashes under memory pressure | Next. Open, in progress |
+| v1.9.0 | Green means something | Open |
+| v1.9.0 | Proved on hardware | Open |
+| v2.0.0 | Production release | Open. Gated by the release-gates issue ([#1050](https://github.com/GlomarGadaffi/pocket-dial/issues/1050)) |
+| Post-2.0 | Feature backlog, MixBus conference quality, transport security extras | Not scheduled |
 
-RFC 3261 §18.2.1 says a server adding `received=` to the topmost `Via` must set it to the
-**sender's** source address. Pocket-Dial stamps its own. Responses to a sender behind NAT
-are therefore misdirected. The header is hand-rolled at many sites rather than built
-centrally, which is most of the work in fixing it.
-
----
-
-### [#145](https://github.com/GlomarGadaffi/pocket-dial/issues/145) — `mix_sum4_s16.S` has no `#ifdef` guard
-
-**Priority:** Low | **Status:** open
-
-The assembly mixer has no guard, while its scalar twin is wrapped in
-`#ifndef POCKETDIAL_MIXBUS_PIE` — a one-sided pairing. Both can end up compiled in.
+No dates are promised beyond the v1.7.0 freeze and release above.
 
 ---
 
-### [#80](https://github.com/GlomarGadaffi/pocket-dial/issues/80) — SD card support on JC3248W535
+## v1.7.0: every call leg torn down exactly once
 
-**Priority:** Medium
-
-The JC3248W535 includes an SD card reader, but the interface mode (SPI vs SDMMC) and GPIO pin assignments have not been confirmed from vendor documentation. Peripheral conflicts with QSPI panel bus, backlight LED, and touch I2C must be verified before implementation.
+Complete as far as the tracker goes (0 open issues). It covers call parking (orbits `700`-`709`), hold and resume, session timers, and the teardown fixes that give the milestone its name. What remains is the freeze and the release.
 
 ---
 
-### [#44](https://github.com/GlomarGadaffi/pocket-dial/issues/44) — End-to-end SIP call test on JC3248W535 hardware
+## v1.8.0: no crashes under memory pressure
 
-**Labels:** enhancement
+The next target. The theme is that the firmware stays up when internal RAM, task stacks or locks run short. Representative open items:
 
-Required test cases:
-1. Register SIP softphones → verify registration in logs and dashboard
-2. Place a call → verify both sides ring
-3. Answer the call → verify RTP audio flows between phones
-4. Validate 15-second keepalive / registration pruning
-5. Confirm registration TTL expiry removes stale entries
-6. Test `/api/kill` terminates an active call
-7. Stress test with 10 concurrent clients
+- Zero allocation on any RTOS task after init, with a heap audit of the SDP, SIP transaction and string-building paths ([#284](https://github.com/GlomarGadaffi/pocket-dial/issues/284), [#1048](https://github.com/GlomarGadaffi/pocket-dial/issues/1048)).
+- HTTP routes: shrink the 35 per-request allocations to zero ([#1033](https://github.com/GlomarGadaffi/pocket-dial/issues/1033)).
+- Stack headroom: config export on the HTTP connection task ([#1044](https://github.com/GlomarGadaffi/pocket-dial/issues/1044)) and the telephony sweep after a fresh TLS connect ([#1116](https://github.com/GlomarGadaffi/pocket-dial/issues/1116)). A CI stack-depth gate now runs on every firmware image; [#457](https://github.com/GlomarGadaffi/pocket-dial/issues/457) tracks the rest.
+- Blocking work held under the SIP handler mutex: NVS commits, syslog send, PIN hashing, factory reset ([#986](https://github.com/GlomarGadaffi/pocket-dial/issues/986)).
+- Watchdog starvation during an OTA upload while calls are streaming ([#1016](https://github.com/GlomarGadaffi/pocket-dial/issues/1016)).
+- The dashboard does not start in STA mode when internal RAM is exhausted ([#1005](https://github.com/GlomarGadaffi/pocket-dial/issues/1005)).
+- An inbound call or PSAP callback arriving during a pending outbound setup can be missed ([#888](https://github.com/GlomarGadaffi/pocket-dial/issues/888)).
+- Session-timer leftovers, including interop with callers that send `Require: timer` ([#1090](https://github.com/GlomarGadaffi/pocket-dial/issues/1090)).
+- The constrained profile's message pool is below the documented subscription rule ([#1151](https://github.com/GlomarGadaffi/pocket-dial/issues/1151)).
+- Source-authenticity hardening: ingress filtering below the IP stack, deferred here from v1.7.0. It starts count-only, with nothing armed, and only gets enforcement after 24-hour soaks on both Ethernet boards ([#1145](https://github.com/GlomarGadaffi/pocket-dial/issues/1145)). It must never delay or refuse an emergency call.
 
 ---
 
-## Feature Backlog
+## v1.9.0: green means something
 
-### Remaining
+Test and CI trustworthiness: flaky host-suite tests ([#1075](https://github.com/GlomarGadaffi/pocket-dial/issues/1075), [#1144](https://github.com/GlomarGadaffi/pocket-dial/issues/1144)), harness fixes, and a few behaviours that need a closer look, such as an OTA upload "busy" reply that sometimes arrives as a connection reset ([#1093](https://github.com/GlomarGadaffi/pocket-dial/issues/1093)) and anchor WebSocket close handling ([#1035](https://github.com/GlomarGadaffi/pocket-dial/issues/1035)). It also carries the SIP message builder and lexer epic ([#744](https://github.com/GlomarGadaffi/pocket-dial/issues/744)).
 
-**Config import/export (backup/restore).** The strongest platform item in the repo's `docs/FEATURE_ROADMAP.md` (§3.2, P0): snapshot Wi-Fi mode, dial plan, and provisioning map to a JSON blob and restore onto a replacement unit. De-risks every later config feature.
+## v1.9.0: proved on hardware
 
-**Per-`INVITE` digest challenge (`407`).** Only `REGISTER` is challenged on `main`; `INVITE` trusts the binding an authenticated `REGISTER` created.
+Features that exist and pass tests but have not been verified on a bench. The owed verifications are batched into one bench session ([#384](https://github.com/GlomarGadaffi/pocket-dial/issues/384)). Other items:
 
-**Signed OTA + Secure Boot v2 + flash encryption.** The durable fix for the physical and supply-chain boundary. OTA images are unsigned today, and NVS — Wi-Fi password, admin hash, per-extension digest secrets — is readable by anyone holding the board.
+- Config backup and restore. Export/import shipped ([#186](https://github.com/GlomarGadaffi/pocket-dial/issues/186)), but it cannot yet reproduce a whole board ([#483](https://github.com/GlomarGadaffi/pocket-dial/issues/483)) and has never moved a config between two units ([#396](https://github.com/GlomarGadaffi/pocket-dial/issues/396)).
+- 3CX anchor robustness: crash on a call 3CX rejects ([#370](https://github.com/GlomarGadaffi/pocket-dial/issues/370)), heap corruption on a stream retry ([#350](https://github.com/GlomarGadaffi/pocket-dial/issues/350)), a call wrongly reported failed when 3CX already set it up ([#349](https://github.com/GlomarGadaffi/pocket-dial/issues/349)), WebSocket reconnect after long uptime ([#336](https://github.com/GlomarGadaffi/pocket-dial/issues/336)), a stream outliving its access token ([#952](https://github.com/GlomarGadaffi/pocket-dial/issues/952)), and a leg stuck when BYE cannot transmit under memory exhaustion ([#279](https://github.com/GlomarGadaffi/pocket-dial/issues/279)).
+- Yealink T29 answers the register-beep INVITE with 404 after a board reboot ([#856](https://github.com/GlomarGadaffi/pocket-dial/issues/856)).
 
-**Watchdog / health, `/metrics`, syslog.** Observability that rides the existing snapshot and log queue, adding no new locking on the real-time path.
+Hardware verification of the SIP call path replaces the old "end-to-end call test on JC3248W535" item; that issue was closed as not planned and is tracked here instead.
 
-**Multi-vendor provisioning and DHCP Option 66.** Extends the Yealink renderer that shipped with #35.
+---
 
-### Landed in v1.3.0
+## v2.0.0: production release
 
-Merged as `e631fc2` on 2026-09-03, released September 4:
+Gated by the release-gates issue ([#1050](https://github.com/GlomarGadaffi/pocket-dial/issues/1050)): scope freeze, exit tests and accepted gaps. v2.0.0 is not a feature milestone.
+
+---
+
+## Transport direction
+
+The supported path to a carrier is the 3CX anchor over **outbound** HTTPS and WebSocket. pocket-dial never needs an inbound port forwarded from the WAN, and no feature may require one.
+
+The SIP trunk (ITSP registration) is **deprecated** ([#1133](https://github.com/GlomarGadaffi/pocket-dial/issues/1133)). The code stays in the tree, but no trunk features are planned, and the milestone is shelved.
+
+---
+
+## Post-2.0 backlog
+
+Not scheduled. Notable items:
+
+- SD-card support on JC3248W535, pending a confirmed SD pinout ([#80](https://github.com/GlomarGadaffi/pocket-dial/issues/80)).
+- Signed OTA, Secure Boot v2 and flash encryption ([#182](https://github.com/GlomarGadaffi/pocket-dial/issues/182)).
+- Optional self-signed HTTPS for the dashboard ([#179](https://github.com/GlomarGadaffi/pocket-dial/issues/179)).
+- DHCP Option 66 zero-touch discovery ([#178](https://github.com/GlomarGadaffi/pocket-dial/issues/178)) and SIP PnP discovery ([#826](https://github.com/GlomarGadaffi/pocket-dial/issues/826)).
+- IVR / auto-attendant ([#168](https://github.com/GlomarGadaffi/pocket-dial/issues/168)), site-to-site federation ([#174](https://github.com/GlomarGadaffi/pocket-dial/issues/174)), RFC 3262 100rel/PRACK ([#172](https://github.com/GlomarGadaffi/pocket-dial/issues/172)), a browser-hosted softphone ([#208](https://github.com/GlomarGadaffi/pocket-dial/issues/208)).
+- SD-backed CDR archive, music on hold, recording and voicemail ([#194](https://github.com/GlomarGadaffi/pocket-dial/issues/194), [#221](https://github.com/GlomarGadaffi/pocket-dial/issues/221)).
+- MixBus conference quality: VAD gating and a PIE sum kernel ([#169](https://github.com/GlomarGadaffi/pocket-dial/issues/169), [#171](https://github.com/GlomarGadaffi/pocket-dial/issues/171)).
+- Architecture work: putting the 3CX anchor behind the common far-leg interface ([#381](https://github.com/GlomarGadaffi/pocket-dial/issues/381)) and separating call dispositions from dialog states ([#690](https://github.com/GlomarGadaffi/pocket-dial/issues/690)).
+
+---
+
+## Shipped, for reference
+
+### v1.3.0 (September 2026)
+
+- WPA2 on the SoftAP, opt-in via `ap_secure`. The default remains open so an update cannot strand a deployed fleet.
+- Per-IP brute-force lockout with exponential backoff.
+- Per-session CSRF token, security headers and a central auth gate on the admin plane.
+- Registrar-mode control surface (`GET`/`POST /api/registrar`) and a dashboard panel for extension onboarding.
+- `cfgseed` flash-time configuration (Wi-Fi mode, AP security, registrar mode).
+- SDP admission gate, relay codec negotiation and the SIPp interop harness.
+
+### Since v1.3.0
+
+- The open registrar is retired. Learn mode is the minimum, and Secure mode challenges both REGISTER and INVITE ([#500](https://github.com/GlomarGadaffi/pocket-dial/issues/500)). Existing configs migrate to Learn.
+- Flash-time registrar mode fixed in v1.4.1 ([#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151)).
+- Config export/import, multi-vendor auto-config (Yealink, Grandstream, Polycom, Cisco), watchdog and heap monitoring, RFC 5424 syslog and a `/metrics` endpoint, all in v1.5.0 and later.
+- Call parking (orbits `700`-`709`), hold and resume, session timers and BLF presence.
+
+### Resolved earlier
 
 | Item | Notes |
 |---|---|
-| **WPA2 on the SoftAP** | The threat model's own top-priority hardening. Opt-in via NVS `ap_secure`, default off so an update cannot strand a live fleet; per-device `esp_random()` passphrase |
-| **Per-IP brute-force lockout** | Replaces the global counter that reset itself the moment it tripped; adds exponential backoff plus an aggregate backstop against address spoofing |
-| **Per-session CSRF token, security headers, centralised auth gate** | Also closed an ungated `/api/configuring` and the missing same-origin check on the pcap/trace endpoints |
-| **Registrar-mode control surface** | `GET`/`POST /api/registrar`, `POST /api/registrar/device`, an *Extension Registration & Onboarding* dashboard panel, and a flash-time `regMode` seed field. Closes the gap where `setRegistrarMode()` was called from tests only, so every device came up `open` and stayed there — all the digest-auth machinery was real, tested, and unreachable. Makes the registrar gap **closable, not closed**: the default is still `open` |
-| **`cfgseed` flash-time configuration** | New partition plus an opt-in browser-flasher panel, carrying Wi-Fi mode, AP security, and registrar mode |
+| Snapshot buffer ([#48](https://github.com/GlomarGadaffi/pocket-dial/issues/48)) | Decouples HTTP polling from the SIP receiver. Blocking work under the handler mutex is still open ([#986](https://github.com/GlomarGadaffi/pocket-dial/issues/986)) |
+| Core task split ([#49](https://github.com/GlomarGadaffi/pocket-dial/issues/49)) | SIP receiver and HTTP server on separate cores |
+| Zero-allocation UDP ingestion ([#81](https://github.com/GlomarGadaffi/pocket-dial/issues/81)) | `UdpServer` refactor. The wider "no allocation after init" goal is in v1.8.0 |
+| lwIP burst drops ([#78](https://github.com/GlomarGadaffi/pocket-dial/issues/78)) | `CONFIG_LWIP_UDP_RECVMBOX_SIZE=32` in `sdkconfig.defaults`; the constrained profile keeps 6 |
+| Multi-host concurrency ([#79](https://github.com/GlomarGadaffi/pocket-dial/issues/79)) | Call pool is global, not per source |
+| `strcpy` replaced with `strlcpy` | Done throughout SIP parsing |
+| BLF/presence ([#106](https://github.com/GlomarGadaffi/pocket-dial/issues/106)) | RFC 4235 `dialog-info+xml` |
+| Admin PIN and session ([#93](https://github.com/GlomarGadaffi/pocket-dial/issues/93)) | Salted, iterated SHA-256 credential and session cookie |
+| Dark-by-default admin plane ([#113](https://github.com/GlomarGadaffi/pocket-dial/issues/113)) | Replaced in v1.5.0-beta.1: the listener is always on and the login is the gate |
+| SSH sysop terminal | Removed before v1.3.0. HTTP is the only admin surface |
+| Zero-touch provisioning ([#35](https://github.com/GlomarGadaffi/pocket-dial/issues/35)) | `GET /config/<mac>.cfg` |
+| Live SIP tracer ([#32](https://github.com/GlomarGadaffi/pocket-dial/issues/32)) | `GET /api/trace` |
+| PCAP dump ([#33](https://github.com/GlomarGadaffi/pocket-dial/issues/33)) | `GET /api/pcap` |
+| REFER source authorization ([#133](https://github.com/GlomarGadaffi/pocket-dial/issues/133)) | Fixed in v1.4.0 |
+| Ethernet ARP lookup ([#103](https://github.com/GlomarGadaffi/pocket-dial/issues/103)) | Fixed in v1.4.0 |
+| Arduino sketch path removed ([#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41)) | ESP-IDF v6.0+ is the only supported toolchain |
+| Mixer guard, Via handling, register-beep retransmits ([#145](https://github.com/GlomarGadaffi/pocket-dial/issues/145), [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146), [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148)) | Closed |
+| Conference (extension `888`) | Shipped; crash fixed in [#498](https://github.com/GlomarGadaffi/pocket-dial/issues/498) |
 
-The same fast-forward brought the **SDP admission gate** (a structural, allocation-free check on every SDP body before any decoder or relay), **relay codec negotiation** with a Secure-mode **INVITE** challenge, and the SIPp interop harness plus the ported `office_smoke` suite.
-
-> **The registrar gap is closable, not closed.** Merging shipped the controls; it did not switch anyone's device over. The default is still `open`.
-
----
-
-## Note: five issues redacted (2026-06-30)
-
-Issues #83, #86, #87, #88, #89 tracked work on a private commercial SIP-trunk connector and contained that connector's implementation detail (protocol specifics, internal function names) in a public repo. They've been closed and their titles/bodies redacted. See `ISSUES.md` Non-Goals for the current scope boundary — this repo doesn't carry vendor-specific connector work.
-
----
-
-## Resolved Issues (Historical)
-
-| Fix | Description |
-|---|---|
-| Mutex contention | Snapshot buffer pattern decouples HTTP polling from the SIP receiver |
-| Core task split | Real-time SIP receiver on Core 1; HTTP server on Core 0 |
-| Non-blocking sockets | Async thread dispatch replaces synchronous per-client handling |
-| Pre-allocated pools | Zero heap allocation on the steady-state signaling path |
-| Zero-allocation UDP ingestion (#81) | `UdpServer` refactor |
-| lwIP burst drops (#78) | `CONFIG_LWIP_UDP_RECVMBOX_SIZE=32` now shipped in `sdkconfig.defaults`; the constrained profile deliberately keeps 6 |
-| Multi-source-IP load test (#79) | Run — it surfaced #115 (777 answering `200 OK` past the session pool cap) |
-| Buffer overflow | `strcpy` replaced with `strlcpy` throughout SIP parsing |
-| AOR input validation | Address-of-Record fields validated against injection |
-| Rate-limit memory cap | Bounded in-memory per-IP bucket storage |
-| SIP header scoping | Header search restricted to prevent SDP body mutation |
-| Call parking (orbits `700`-`709`) | Park/retrieve/ring-back, peer-to-peer SDP-swap on retrieve, no media bridge |
-| Paging zones (`980`-`989`) | Named subsets of the `999` all-page |
-| BLF/presence | `SUBSCRIBE`/`NOTIFY`, RFC 4235 `dialog-info+xml`, bounded subscription table |
-| Session timers | RFC 4028, server-as-refresher |
-| Hold/resume | Re-INVITE + RFC 3311 `UPDATE`, CDR talk-time preserved across hold |
-| Digest authentication | RFC 2617 MD5 challenge on `REGISTER`; runtime `open`/`learn`/`secure` modes; Learn-mode TOFU → MAC-locked, digest-enforced per extension |
-| Admin PIN + session | Salted, iterated SHA-256 credential; `pd_session` cookie gates every mutating endpoint |
-| Dark-by-default admin plane | The HTTP listen socket is not bound on a provisioned device except inside a bounded window |
-| SSH sysop terminal **removed** | `SshServer`/`Tui` and the wolfSSH transport were **deleted**, not shipped — a second admin surface with no comparable auth discipline, listening on port 22 whenever the display transport was built. HTTP is now the only admin surface. *(An earlier version of this table listed this as a delivered feature; that was wrong.)* |
-| Zero-touch provisioning (#35) | `GET /config/<mac>.cfg` Yealink renderer |
-| Live SIP tracer (#32) | `GET /api/trace` — JSON capture ring polled by the dashboard, rather than the originally-proposed `trace on` terminal command |
-| PCAP dump endpoint (#33) | `GET /api/pcap` and `/api/diagnostics/pcap`, Wireshark-readable |
-| Directed / group call pickup (`ISSUES.md` #68) | `**<ext>` and `*8` |
-| Dial plan (`ISSUES.md` #69) | Bounded pattern → action table generalizing ring groups |
-| Local N-way conference (`ISSUES.md` #75) | `MixBus` wired into `MediaBridge`, dialable as extension `888` |
-| REFER source authorization (#133) | `onRefer` gates on the dialog's own source IPs, for the referred dialog and the `Replaces` target separately. Before v1.4.0 an off-path host that knew a Call-ID could transfer a call in progress |
-| Ethernet ARP lookup (#103) | `pdLookupMac()` now probes `ETH_DEF`, not only the two Wi-Fi netifs. Zero-touch provisioning had never worked on any `eth` build |
-| Multi-host concurrency measurement (#79) | Two distinct source hosts, 50 offered calls: exactly 32 accepted, 18 rejected `503`, zero drops. The call pool is **global, not per-source** |
-| Arduino sketch path removed (#144, #41) | Deleted in v1.4.0. It had not compiled since 2026-06-01; ESP-IDF v6.0+ is the only supported toolchain |
-| Flash-time registrar mode (#151) | Fixed in **v1.4.1**. `applyFlashSeed()` wrote the `cfgseed` `regMode` to NVS namespace `storage` while `Registrar::loadMode()` reads `pbxcfg`, so it did nothing on v1.3.0 and v1.4.0 — leaving a headless board no supported way off `open`. Pinned by a `static_assert` against `pbxpersist::kNvsNamespace`, because the write path compiles out on the host build and no runtime test can reach it |
-| Open-registrar / admin-UI risk documentation (#64) | Closed. The dashboard has an admin PIN plus a server-side session and is dark by default once provisioned; the shipped registrar default is still `open` |

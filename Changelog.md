@@ -4,9 +4,234 @@
 > wins if it and this page disagree. This page is the operator-facing narrative and is
 > maintained by hand, which is how it once fell two releases behind.
 >
-> The newest tag is **v1.4.0** (September 6, 2026). Releases no longer lag `main`: the
-> security work described below shipped in v1.3.0. It is all **opt-in and off by default**,
-> so a release device is only as hardened as its configuration — see [Security](Security).
+> The newest stable release is **v1.6.0** (October 20, 2026), which is also the GitHub
+> "Latest" release. The newest tag is the pre-release **v1.7.0-rc.2** (October 22, 2026).
+> v1.7.0 itself is **not released yet**. WPA2 on the access point and the `secure`
+> registrar mode are opt-in and off by default, so a release device is only as
+> hardened as its configuration — see [Security](Security).
+
+---
+
+## Unreleased — v1.7.0 in progress
+
+Not a release. These changes are on `main` after `v1.7.0-rc.2` and may change before
+v1.7.0 ships.
+
+- The direct SIP trunk is deprecated and the no-inbound-ports rule is stated (#1135).
+- The host test suite builds and runs natively on Windows (#1140).
+- The constrained 4 MB profile drops lwIP IPv6 (#1147).
+- The trunk peer and a live 911 are exempt from the SIP rate limit, and handsets get a
+  reserved 911 INVITE budget (#1108, #1114).
+- CI runs the task stack-depth gate on every firmware image (#1031, #1134).
+
+---
+
+## v1.7.0-rc.2 — October 22, 2026 (pre-release)
+
+Release candidate. Four fixes on top of rc.1.
+
+**Fixed**
+- A client that de-registers without hanging up has its calls ended before it is released ([#1094](https://github.com/GlomarGadaffi/pocket-dial/pull/1094)).
+- A WebSocket Remove that names no slot no longer ends the only active call ([#1097](https://github.com/GlomarGadaffi/pocket-dial/issues/1097)).
+- An inbound anchored call counts its ringing handsets as its parties ([#1100](https://github.com/GlomarGadaffi/pocket-dial/pull/1100)).
+- The anchor drops an orphaned leg when every participant-list read fails ([#1040](https://github.com/GlomarGadaffi/pocket-dial/pull/1040)).
+
+**Upgrade note.** On firmware older than #1094, a handset that leaves without hanging
+up can leave a call stuck open, and the OTA guard counts it as live and refuses the
+upload. The uploader then sees "connection reset by peer" instead of a 409. Reboot the
+board first so its call count is 0, then flash.
+
+---
+
+## v1.7.0-rc.1 — October 21, 2026 (pre-release)
+
+Release candidate. Summarised from the GitHub release notes.
+
+**Added**
+- The dashboard is rebuilt as an ISA-101 operator console, generated from `web/` sources ([#1061](https://github.com/GlomarGadaffi/pocket-dial/pull/1061)).
+- A demarcation and responsibility document for emergency calling and anchor deployment ([#1080](https://github.com/GlomarGadaffi/pocket-dial/pull/1080)).
+
+**Changed**
+- A telephony slot needs explicit acceptance before it can be enabled or activated ([#1078](https://github.com/GlomarGadaffi/pocket-dial/pull/1078)).
+- A stored telephony slot whose routeDn is an emergency number is disabled on load, and a config import reports its refusals ([#1066](https://github.com/GlomarGadaffi/pocket-dial/pull/1066)).
+- A disabled selected telephony slot is no longer shown as Active ([#1087](https://github.com/GlomarGadaffi/pocket-dial/pull/1087)).
+- A backup restores MAC bindings from the encrypted export, all or nothing ([#1036](https://github.com/GlomarGadaffi/pocket-dial/pull/1036)).
+
+**Fixed**
+- Session-Expires is stripped from 440 and call-pickup answers ([#1034](https://github.com/GlomarGadaffi/pocket-dial/pull/1034)).
+- A caller that requires session timers gets the timer echoed on every no-grant answer ([#1068](https://github.com/GlomarGadaffi/pocket-dial/pull/1068)).
+- A caller's CANCEL is answered with the PBX's own 200 ([#1064](https://github.com/GlomarGadaffi/pocket-dial/pull/1064)).
+- A CANCEL after a CFU, CFB or CFNA forward is relayed to the forward target ([#1082](https://github.com/GlomarGadaffi/pocket-dial/pull/1082)).
+- A BYE for an unknown dialog is answered 481 instead of relayed ([#1083](https://github.com/GlomarGadaffi/pocket-dial/pull/1083)).
+- The ring-expiry 480 carries a To tag ([#1062](https://github.com/GlomarGadaffi/pocket-dial/pull/1062)).
+- Voicemail tombstones are honoured beyond the first 20 ([#1063](https://github.com/GlomarGadaffi/pocket-dial/pull/1063)).
+- A callee 2xx whose From or To line cannot carry a BYE is refused ([#1072](https://github.com/GlomarGadaffi/pocket-dial/pull/1072)).
+- An inbound PSAP callback pre-empts one non-emergency call ([#1065](https://github.com/GlomarGadaffi/pocket-dial/pull/1065)).
+- A 911's leg status is read on the sos lane in the WebSocket worker ([#1088](https://github.com/GlomarGadaffi/pocket-dial/pull/1088)).
+
+---
+
+## v1.6.0 — October 20, 2026
+
+114 pull requests since v1.5.1. Hardware evidence is stated per item in the repo
+`CHANGELOG.md`; anything not marked as benched there was covered by host tests and the
+interop suite only. Sections below are in the CHANGELOG's own order.
+
+**Emergency (911 and 933)**
+- A 911 or 933 is never placed over a SIP trunk ([#956](https://github.com/GlomarGadaffi/pocket-dial/pull/956)).
+- A 911 whose anchor leg never comes up is refused and reported NOT ROUTED ([#878](https://github.com/GlomarGadaffi/pocket-dial/pull/878)).
+- The header gate yields to every emergency route: trunk-dialog Call-IDs, PSAP callbacks and rule-produced 911s ([#877](https://github.com/GlomarGadaffi/pocket-dial/pull/877)).
+- A trunk 911 that drew any provisional is never timed out, and a carrier final after the 2xx never tears down a live trunk call (#894, #895).
+- `setSlot` and the telephony test dial refuse an emergency `routeDn`, so a test dial can no longer place a 911 through the anchor (#1047).
+
+**Call legs**
+- Plain direct calls and forwarded CFU, CFB and CFNA legs are bounded by the ring time and CANCEL the callee (#1022, #1025). Each extension has a no-answer timeout, default 20 s (#1010).
+- A 440 tone call ends after 600 s (#1038). An 888 conference leg whose phone stopped sending RTP is ended (#1014).
+- A session in Cancel state whose callee never answers the forwarded CANCEL is ended after 32 s, and the caller gets its 487 (#1049).
+- PBX-built 480s carry a To tag (#1028).
+- Splice failures re-ACK a retransmitted 200 and BYE the refusing leg (#927, #928). Pickup absorbs the caller and picker ACKs on bridged sessions (#916).
+
+**Memory, stack and HTTP**
+- HTTP allows 3 concurrent connections, 2 per source, and the 4th gets 503 (#981). The per-connection read buffer comes from PSRAM (#974).
+- NVS writes for device adoption, DID mappings, config import and the telephony config move off the SIP thread's lock, and one `flash_writer` task owns the CDR ring and the NVS writer (#990, #995, #1012, #1015).
+- A firmware upload is refused with HTTP 409 while a call is live (#1037), and a coredump erase is refused the same way (#1045).
+- Factory reset: no CDR line or voicemail reaches the SD card after the wipe (#855).
+- Ethernet: `CONFIG_ETH_TRANSMIT_MUTEX` is on and a failed L2 transmit is retried once (#1002, #1001).
+
+**SIP**
+- `Supported: timer` is advertised (#914). 100rel and PRACK are honoured on the 777 echo (#953), and an optional 100rel takeover on a forwarded extension call is available, default off (#960).
+- The URI of a name-addr with a stray quote is parsed correctly (#857).
+
+**Registrar, devices and features**
+- Learn mode: a locked phone's REGISTER after a reboot is no longer refused for an expired ARP entry (#867). `GET /api/registrar` and the dashboard show locked and shared state per Learn device (#887).
+- Mailbox counts are seeded from the SD card at boot (#1039).
+- Host-only: an IVR digit-menu state machine (#944). Conference VAD gating, default off (#957).
+
+**Trunk and build**
+- The inbound carrier path exists and is **experimental**: carrier calls can be answered, forked to their DID's extension and torn down in both directions (#847, #848, #849, #850).
+- The trunk is compiled out when disabled (#922). The constrained build is anchor-only, and `SIP_OUTSIDE_LINE=trunk` is refused at configure time (#933).
+- The MSVC build of `RequestsHandler.cpp` is fixed (#875). Telephony worker calls run on a boot-created worker pool (#863).
+
+**Release evidence.** Host suite on the release candidate: 2784 passed, 0 failed. The
+CHANGELOG records a bench on two boards (LilyGO T-ETH-Elite and Waveshare ESP32-S3-ETH)
+and a 4 h 1 min soak on the first with no failures and no reboot. There is no Waveshare
+release image; build it from source with `PD_ETH_BOARD=waveshare`.
+
+**Known gaps at release** (full list in the repo `CHANGELOG.md`)
+- An inbound PSAP callback via the anchor can be dropped while the media bridge is busy (#967). Accepted for this release and addressed in v1.7.0 work; do not rely on this unit as the only callback path.
+- A far-side or loopback-only board has no 911 route: 911 and 933 get `503 Emergency Call Not Routable` and the Kari's Law notification (#1046).
+- A telephony slot saved by an older build with an emergency `routeDn` still loads at boot in v1.6.0.
+- Several of the gaps listed in the v1.6.0 CHANGELOG (session-timer handling for callers that send `Require: timer`, the caller's CANCEL answer) are fixed in the v1.7.0 release candidates above.
+
+---
+
+## v1.5.1 — October 3, 2026
+
+Two firmware changes on top of v1.5.0, from the v1.5.0 release reviews. None is claimed
+bench-verified one by one.
+
+**Changed**
+- Release soak tooling: an explicit `--expect-registrations` wins, and `run_soak.sh` can run over the rig ssh wrapper (#842, #843).
+
+**Fixed**
+- A pooled SIP message keeps at most 64 header lines and 8 KB of line buffer (4 KB on the constrained build). The cut applies only to datagrams off the socket, so PBX-built messages and retransmits are never truncated (#844, #838).
+- Learn mode locks an extension only on a sighting at least 30 s after the device's first one. Rows loaded from flash behave as before (#840).
+
+**Release smoke.** 1 h of the `rc1` load profile on the Waveshare test rig: soak and load verdicts both PASS, no reboot, no coredump.
+
+**Found after release (#864):** after a reboot, a phone whose extension is Learn-locked and whose ARP entry had aged out got `503 Retry-After: 5` on every REGISTER. Fixed in v1.6.0 (#867).
+
+---
+
+## v1.5.0 — October 2, 2026
+
+The same commit as v1.5.0-rc.1: no code changed between the release candidate and this
+release. Its changes are those of v1.5.0-rc.1 below.
+
+**Release soak.** 4.6 h on the test rig: soak and load verdicts both PASS. 167 echo
+calls, 54 extension-to-extension calls, 18 conferences, 14 park/MoH retrievals and 1096
+REGISTERs, none failed. 0 reboots, no coredump, 0 HTTP 503s, and the rig returned to
+exactly the expected registrations after the last call.
+
+---
+
+## v1.5.0-rc.1 — October 2, 2026 (pre-release)
+
+One line per change merged to `main` after beta.2, from its squash title. The repo
+`CHANGELOG.md` lists several dozen more. None of this is claimed bench-verified there.
+
+**Added**
+- RFC 4733 DTMF receive, so feature codes work from a stock phone (#233).
+- Per-extension voicemail, deposit and retrieval (#261, #246), and message-waiting indication, RFC 3842 (#757).
+- Kari's Law: on-site notification when 911 is dialed (#166).
+- Config export/import with owner and sysop roles (#227).
+- SD card CDR archive (#223).
+- Grandstream, Polycom and Cisco provisioning routes wired into `HttpServer` (#313, #234).
+- 422 Session Interval Too Small with Min-SE on a short Session-Expires (#591).
+- lwIP IPv4 reassembly is enabled, so SIP over UDP larger than 1,472 B is no longer silently dropped (#509).
+
+**Changed**
+- 911 and 933 are resolved before the dial plan; no route answers 503, not 404 (#166, #240).
+- Reboot and factory reset are refused while a 911 or 933 is live (#655).
+- Security hardening in SIP request authorization.
+
+**Fixed**
+- E.164 normalization: a DID matches however it is written (#165).
+- Blind-transfer swap and attended-splice re-INVITEs use a real CSeq, not 100 (#291, #308).
+- A de-REGISTER is answered 200 at its source, not 404 (#527).
+- A CANCEL mid-ring answers the anchored INVITE 487 (#556).
+- A re-INVITE for a dead dialog gets 481, not a new anchored call (#611).
+- A relayed call whose RTP stops with no BYE is ended (#612).
+- A handset hangup on an inbound anchored call ends it at once (#831).
+- A recycled pooled session clears its voicemail state (#353).
+
+---
+
+## v1.5.0-beta.2 — September 14, 2026 (pre-release)
+
+Twelve pull requests landed in one evening on top of beta.1, proved on the host suite
+and, per the CHANGELOG, not on the bench board.
+
+**Added**
+- The complete RFC 3261 §17 transaction layer, so every PBX-originated BYE, CANCEL and NOTIFY is retransmitted; capability headers are advertised beyond OPTIONS replies (#226).
+- RFC 4733 DTMF receive (#233).
+- Multi-vendor provisioning renderers: Grandstream, Polycom, Cisco (#224).
+- Config export/import with owner and sysop roles (#227).
+- SD card CDR archive, stage 1 (#223).
+- Outbound email, phase 1: a generic SMTP client (#230).
+
+**Fixed**
+- `/api/kill` (`forceDisconnect()`) now BYEs both legs (#231).
+- REGISTER for a reserved, emergency or PSTN-shaped identity is refused (#220).
+- A task watchdog on the SIP task, and heap and stack telemetry on `/api/status` (#225).
+
+---
+
+## v1.5.0-beta.1 — September 14, 2026 (pre-release)
+
+A deliberate beta: nine changes in one session, proved on the bench board with a real
+handset and synthetic SIP endpoints.
+
+**Added**
+- Music on hold end to end: upload, preview to an extension, and hold music for parked callers (#205, #206).
+- Service-extension table for the names the engine owns (#212).
+- NVS schema version stamped at boot (#210).
+- RFC 5424 syslog wired up (#209).
+- SIP digest authentication, client side: a REGISTER user agent (#214).
+- The T-ETH-Elite microSD card is mounted (#195).
+- Admin login is a username and password, with a forced setup on first use.
+- Telephony onboarding UI and DID routing (#165).
+
+**Changed**
+- Dashboard patch-bay redesign (#165), and the dial plan, groups, call log and trace open as toolbar modals (#187).
+- The dashboard stays reachable once provisioned.
+- The Waveshare W5500 pin map is corrected (#155).
+
+**Fixed**
+- Blind transfer moves the transferee, not the transferor (#197, #211).
+- Factory reset reports success and wipes the call-history ring (#193).
+- A transfer whose target does not resolve no longer destroys the call (#204).
+- Security hardening in the HTTP admin plane: request-handling and access-control fixes, described in the repo `CHANGELOG.md`. If you run a board on a network you do not fully control, this beta is not optional.
 
 ---
 
@@ -36,8 +261,8 @@ one thing v1.4.0 claimed and did not deliver.
   `#if defined(ESP_PLATFORM)` and compiles out on the host entirely, which is
   how two releases shipped an inert feature past a green suite.
 
-**Known issues** unchanged from v1.4.0: [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) and
-[#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148).
+**Known issues** at this release: [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) and
+[#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148), both since closed (see the v1.4.0 table).
 
 ---
 
@@ -46,13 +271,9 @@ one thing v1.4.0 claimed and did not deliver.
 Small, but two of its changes alter what the firmware does rather than how it is built,
 which is why it is a minor bump and not a patch.
 
-- **A call transfer can no longer be forged.** `onRefer` never checked *where* a REFER came
-  from, so any host that could reach UDP 5060 and learn a live Call-ID could transfer a
-  call in progress to a destination of its choosing, with no participation from either real
-  party. `Replaces` widened it — a REFER could name a second dialog the sender was not a leg
-  of, splicing two unrelated calls together. Both paths now check the request's source
-  against the dialog's own legs and answer **403 Forbidden** otherwise
-  ([#133](https://github.com/GlomarGadaffi/pocket-dial/issues/133)).
+- **Call transfer requests are now checked against the call.** Both the plain and the `Replaces` paths now check the
+  request's source against the dialog's own legs and answer **403 Forbidden** otherwise
+  ([#133](https://github.com/GlomarGadaffi/pocket-dial/issues/133)). This is security hardening in SIP request authorization.
 - **Zero-touch provisioning works on Ethernet builds for the first time.** The ARP lookup
   behind device adoption probed the two Wi-Fi netifs and nothing else. An Ethernet build
   has neither, so every lookup silently missed, the device registry stayed permanently
@@ -70,12 +291,12 @@ which is why it is a minor bump and not a patch.
   June 1, 2026 and nothing verified it. ESP-IDF **v6.0 or newer** is now the only supported
   firmware toolchain — see [Building From Source](Building-From-Source).
 
-**Known issues in this release.** Both are confirmed and open:
+**Known issues in this release.** All three were confirmed and open at release. Status today:
 
 | | |
 |---|---|
-| [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) | `Via` `received=` is stamped with the server's own IP instead of the sender's, contrary to RFC 3261 §18.2.1. It misdirects responses to a sender behind NAT. |
-| [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) | The register-beep INVITE retransmits roughly 55 times in 8 seconds and continues past its own CANCEL. An endpoint that does not answer it (a 486 suffices) will exhaust the board's message pool, after which unrelated signalling is dropped silently. |
+| [#146](https://github.com/GlomarGadaffi/pocket-dial/issues/146) — **closed since** | `Via` `received=` was stamped with the server's own IP instead of the sender's, contrary to RFC 3261 §18.2.1. It misdirected responses to a sender behind NAT. |
+| [#148](https://github.com/GlomarGadaffi/pocket-dial/issues/148) — **closed since** | The register-beep INVITE retransmitted for far longer than intended and continued past its own CANCEL. Confirmed fixed in the v1.5.0-beta.1 CHANGELOG entry. |
 | [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151) — **fixed in v1.4.1** | The `cfgseed` `regMode` field was written to NVS namespace `storage` while the registrar reads `pbxcfg`, so flash-time registrar mode never worked on v1.3.0 or v1.4.0. A headless `eth`/`wifi` board could not be moved off `open` before first boot. |
 
 ---
@@ -88,32 +309,32 @@ Web-plane and link-layer hardening. Every control below defaults to **off**.
 - `WIFI_AUTH_WPA2_PSK` on the standalone access point, behind the NVS flag `ap_secure`. **Defaults to off** so a firmware update cannot strand a deployed fleet — turning it on forces every associated phone to be re-paired, which is an operator decision, not an update's.
 - Per-device passphrase generated from `esp_random()`: 20 characters over an alphabet with no ambiguous glyphs (no `0`/`O`, `1`/`I`/`L`, `U`), so it survives being read off a small screen. Surfaced on the LVGL display, over serial, in the dashboard, and settable at flash time.
 - New `GET`/`POST /api/ap-security` (session-gated; the `GET` returns the passphrase in clear because on a headless build there is no other way to read it). The radio is deliberately not restarted on save — that would lose the response and tear down live calls.
-- Retires a real bug: the captive-portal onboarding AP was already WPA2 but used a hardcoded `"12345678"` PSK, identical on every unit and published in a public repo. Anyone capturing the handshake could derive the key.
+- The captive-portal onboarding AP is now also covered by the per-device passphrase instead of a fixed one.
 
 **Web request hardening**
-- **Per-session CSRF token.** 128 bits, minted with the session, rendered into the dashboard document and returned from login as `"csrf"`, never set as a cookie. Every mutating request must echo it in an `X-CSRF` header. This closes the gap the `Origin` check leaves open by design for `curl` and native clients.
+- **Per-session CSRF token.** 128 bits, minted with the session, rendered into the dashboard document and returned from login as `"csrf"`, never set as a cookie. Every mutating request must echo it in an `X-CSRF` header.
 - **Security response headers** on every response: CSP, `X-Frame-Options: DENY`, `nosniff`, `no-store`, `Referrer-Policy: same-origin`. Deliberately **no HSTS** — the dashboard is plain HTTP on a LAN appliance and pinning it would make the device permanently unreachable over `http://`.
-- **The auth gate was centralised** into `HttpServer::requireAdmin()`, which closed two live holes: `/api/configuring` had no gate at all, and `/api/pcap` / `/api/trace` / `/api/diagnostics/pcap` had no same-origin check while serving raw SIP bytes including `Authorization` digest headers.
+- **The auth gate was centralised** into `HttpServer::requireAdmin()`, and the same-origin and session checks now apply uniformly, including to the capture and trace endpoints (`/api/pcap`, `/api/trace`, `/api/diagnostics/pcap`).
 
 **Brute-force lockout fixed**
-- The lockout used to zero its own counter the moment it engaged, handing an attacker a fresh budget of 5 guesses every cooldown — roughly 5 guesses/minute forever, which walks a 4-digit PIN in about a day and a half. The trip count now survives the cooldown and each lockout doubles, capped at 16 minutes; only a correct PIN clears it.
-- Failures are now counted **per client address** (8 LRU buckets), so one guesser cannot lock out the legitimate admin. Because source addresses are spoofable on a shared link, an **aggregate backstop** counter (20 consecutive failures, same doubling) runs across all clients so spoofing cannot buy an unbounded guess rate.
+- The PIN lockout now survives its own cooldown and each lockout doubles, capped at 16 minutes; only a correct PIN clears it.
+- Failures are now counted **per client address** (8 LRU buckets), so one guesser cannot lock out the legitimate admin. An **aggregate backstop** counter (20 consecutive failures, same doubling) runs across all clients.
 
-**Registrar mode is finally reachable**
-- Until this landed, `setRegistrarMode()` was called from **tests only**. No HTTP endpoint, no dashboard control, nothing in production ever wrote `reg_mode` — so every device came up in the compiled-in `open` default and stayed there, and all the digest-auth, Learn-mode and MAC-lock machinery was real, tested, and unreachable. (`POCKETDIAL_OPEN_REGISTRAR` is `#define`d unconditionally in `RequestsHandler.hpp`, so a `-U` on the compiler command line could not change it either.)
+**Registrar mode is settable**
+- The registrar mode is now settable from the dashboard, the API and a flash-time seed.
 - New `GET /api/registrar` — `{attached, mode, devices:[{mac, extension, state, online}]}`. `attached:false` is a normal transient state on a device whose SIP engine is not bound yet, reported honestly rather than guessing a mode.
 - New `POST /api/registrar` — `mode=open|learn|secure`. Switching to `secure` with **no** extension yet secured returns `409` unless `confirm=LOCKOUT`, because that transition rejects every phone at once and leaves the operator no working handset. Mirrors `/api/factory-reset`'s `confirm=ERASE`.
 - New `POST /api/registrar/device` — `action=secure|forget`, `target=<12-hex MAC or extension>`; `404` when nothing matches.
 - New dashboard panel, *Extension Registration & Onboarding*: mode selector plus the adopted roster with per-device Secure / Forget.
 - All three are same-origin + session gated, with `X-CSRF` on the two mutating ones.
-- **Closable, not closed:** the shipped default is still `open`, so this protects deployments that actually switch. The MAC lock is learned from the ARP table and is spoofable on a hostile L2 — defence in depth alongside digest auth, not a substitute for it.
+- **Closable, not closed:** the shipped default is still `open`, so this protects deployments that actually switch. The MAC lock is defence in depth alongside digest auth, not a substitute for it.
 
 **Flash-time configuration**
 - New `cfgseed` partition and a corresponding opt-in panel in the browser flasher, for configuring Wi-Fi mode, AP security, and registrar mode at install time. Off by default, with a *Leave as is* position on every control, so reflashing a configured board never clobbers its passphrase.
 - The `regMode` field (byte 13, flag bit 5) is the **only** way to set the registrar mode on a headless board before first boot. It did not actually work until **v1.4.1** — see [#151](https://github.com/GlomarGadaffi/pocket-dial/issues/151); on v1.3.0 and v1.4.0 the value landed in the wrong NVS namespace and the registrar never read it. `kSeedVersion` was deliberately **not** bumped: every reader ignores flags it does not recognise, so old firmware skips the field and applies the rest while new firmware leaves `reg_mode` alone when the bit is clear. Bumping the version would instead have made older firmware reject the whole record.
 
 **SIP plane, in the same fast-forward**
-- **SDP admission gate** — every SDP body structurally checked once, before any decoder runs and before it can be relayed, against flat allocation-free limits, with the RFC 5939 / 6871 / 7104 capability-negotiation attributes refused outright. Motivated by the UNISOC T612 VoLTE RCE, where an `a=acap` decoder recursed per token until the modem's task stack overflowed — a body this PBX used to relay verbatim to the held party.
+- **SDP admission gate** — every SDP body structurally checked once, before any decoder runs and before it can be relayed, against flat allocation-free limits, with the RFC 5939 / 6871 / 7104 capability-negotiation attributes refused outright.
 - **Relay codec negotiation** and a Secure-mode **INVITE** challenge.
 - **SIPp interop harness** and the ported `office_smoke` suite, including a codec-policy scenario.
 
@@ -129,7 +350,7 @@ Also released in v1.3.0:
 |---|---|
 | SIP digest authentication + Learn mode | RFC 2617 MD5 `qop=auth` challenge on `REGISTER`; runtime registrar modes `open`/`learn`/`secure`; MAC-keyed trust-on-first-use adoption. The mode is now selectable from the dashboard, the API, or a flash-time seed (see the section above) — but `open` remains the shipped default, so the gap is **closable, not closed** |
 | Admin PIN + server-side session | Salted, iterated SHA-256 (50k rounds); `pd_session` cookie, HttpOnly, `SameSite=Strict`, 30-minute sliding expiry |
-| Dark-by-default HTTP admin plane | The listen socket is not bound on a provisioned device except inside a bounded window opened by a DTMF star-code, provisioning grace, or an authenticated keep-alive |
+| Dark-by-default HTTP admin plane | The listen socket is not bound on a provisioned device except inside a bounded window opened by a DTMF star-code, provisioning grace, or an authenticated keep-alive. (v1.5.0-beta.1 later changed this: the dashboard stays reachable once provisioned.) |
 | SSH sysop terminal **removed** | `SshServer`/`Tui` and the wolfSSH transport were deleted rather than hardened — a second admin surface with no comparable auth discipline. HTTP is now the only admin surface |
 | OTA | Dual-slot `ota_0`/`ota_1`, streaming upload, mark-valid-on-healthy-boot rollback. Images are **unsigned** |
 | Browser flasher | Web Serial installer on GitHub Pages (#126) |
@@ -143,17 +364,36 @@ Also released in v1.3.0:
 
 ## [PR #92](https://github.com/GlomarGadaffi/pocket-dial/pull/92) — merged (opened June 30, 2026)
 
-Bundled three things: landed a SIP-protocol feature backport that had been prepared in May but never merged; relicensed MIT → Apache 2.0 (original MIT notice preserved in `LICENSE-MIT`, not erased); and ported a vendor-agnostic media-anchor architecture from the project's commercial sibling.
+Bundled three things: landed a SIP-protocol feature backport that had been prepared in May but never merged; relicensed MIT → Apache 2.0 (original MIT notice preserved in `LICENSE-MIT`, not erased); and ported a vendor-agnostic media-anchor architecture.
 
 **Now shipped (was the unmerged backport, landed in this PR):**
 - Call parking (orbits `700`-`709`), paging zones (`980`-`989`), BLF/presence (`SUBSCRIBE`/`NOTIFY`), RFC 4028 session timers, RFC 3311 `UPDATE`, RFC 3261 §17 retransmit layer.
 
 **New, opt-in:**
-- `AnchorClient`/`MediaBridge`/`TelephonyProvider` — bridge a call to an external audio system; ships with only a `Loopback` reference, no vendor connector, and still **not wired into call routing**.
-- `MixBus` — N-way conference audio mixer, tested standalone. *Since wired into `MediaBridge` and dialable as extension `888` (#75/#124) — see the on-`main` section above.*
-- See [Architecture](Architecture#anchored-media-opt-in) for what this does and doesn't do.
+- `AnchorClient`/`MediaBridge`/`TelephonyProvider` — bridge a call to an external audio system; ships with only a `Loopback` reference, no vendor connector in that PR. (A telephony anchor was wired into call routing in v1.5.0-beta.1.)
+- `MixBus` — N-way conference audio mixer, tested standalone. *Since wired into `MediaBridge` and dialable as extension `888` (#75/#124) — see the v1.3.0 section above.*
+- See [Architecture](Architecture#anchored-media) for what this does and doesn't do.
 
-**Repo hygiene:** five GitHub issues (#83, #86-89) that had leaked a private commercial connector's implementation detail were closed and redacted; the `3cx` label was removed.
+---
+
+## v1.3.0-pre-alpha — June 23, 2026 (pre-release)
+
+Built from the `sip-backport` branch for the LilyGO T-ETH-Elite (W5500 Ethernet). Most of
+this reached `main` in PR #92 above.
+
+**Added**
+- RFC 3261 §17 transaction layer: Timer A retransmit and Timer B timeout for outgoing INVITEs.
+- RFC 4028 session timers, with a server-originated BYE on expiry.
+- RFC 3311 mid-dialog UPDATE relay, and RFC 3261 §12.2 hold/resume re-INVITE with CDR talk time preserved across hold.
+- Call parking (orbits 700-709); paging zones (980-989); BLF/presence (RFC 6665 SUBSCRIBE/NOTIFY).
+- An `AnchorClient` interface with a `LoopbackAnchorClient` reference.
+- A `PlayoutBuffer` adaptive jitter buffer.
+- Security hardening in SIP request authorization.
+
+**Fixed**
+- Blind-transfer leg orphaning and RtpSender teardown races.
+- A thread-spawn failure in the HTTP accept loop no longer reboots the device.
+- The `udp_receiver` and `rtp_media` task stacks are enlarged (stack-overflow crash loop).
 
 ---
 
@@ -189,6 +429,22 @@ v1.2.0 is hardware-verified on the Guition JC3248W535: boots, joins Wi-Fi, SIP s
 | [#64](https://github.com/GlomarGadaffi/pocket-dial/issues/64) | Open registrar and open admin UI risks not documented in README |
 | [#44](https://github.com/GlomarGadaffi/pocket-dial/issues/44) | Full end-to-end SIP call test on JC3248W535 not yet formally completed |
 | [#41](https://github.com/GlomarGadaffi/pocket-dial/issues/41) | Arduino IDE platform detection guards added but not verified |
+
+---
+
+## v1.1.0 — May 29, 2026
+
+A tag only: there is no GitHub release for it. Summarised from the commits between
+v1.0.0 and v1.1.0.
+
+**Added**
+- Native mDNS responder and active OPTIONS keepalive pings to prune offline clients.
+
+**Changed**
+- SHA-256 installer verification checks removed to simplify setup.
+
+**Fixed**
+- LF line endings enforced on `.sh` files (a shebang crash on Linux, #39).
 
 ---
 
