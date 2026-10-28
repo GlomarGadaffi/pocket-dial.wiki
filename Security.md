@@ -1,6 +1,6 @@
 # Security
 
-> **Status of this page:** describes `main` as of **2026-10-26** (after v1.7.0-rc.2; some behaviour here is not in any published release yet).
+> **Status of this page:** describes `main` as of **2026-10-28**, after the v1.7.0 release (2026-10-28).
 >
 > Read this page as a list of what is on, what is off, and what you still have to do. Three
 > things matter most on a fresh board:
@@ -299,8 +299,8 @@ A per-source-IP token bucket on SIP signaling: **~40 packet burst, ~20 packets/s
 sustained** per source address, with bucket storage bounded so many unique attacking IPs
 cannot exhaust memory. Registered extensions, the trunk peer and emergency calls have
 their own reserved budgets so a flood from other addresses does not use up their budget.
-The trunk-peer and live-911 exemption and the reserved handset 911 INVITE budget are on
-`main` after v1.7.0-rc.2 and are not in any published release yet.
+The trunk-peer and live-911 exemption and the reserved handset 911 INVITE budget shipped
+in v1.7.0 (released 2026-10-28).
 
 ---
 

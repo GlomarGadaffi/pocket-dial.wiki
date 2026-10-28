@@ -9,8 +9,8 @@ DHCP-assigned on Ethernet) — `8080` on the desktop build via `--web`.
 > dispatch in `src/Helpers/HttpServer.cpp` (`handleClient()`) is the source of truth over
 > both.
 
-> **Status:** describes `main` as of **2026-10-26**, which is past the **v1.7.0-rc.2**
-> pre-release; some routes and fields are not in any published release yet. A few routes
+> **Status:** describes `main` as of **2026-10-28**, after the **v1.7.0** release
+> (2026-10-28). A few routes
 > below only exist on some builds; each says so.
 
 ---

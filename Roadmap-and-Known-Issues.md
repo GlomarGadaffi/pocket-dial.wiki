@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** October 26, 2026. Reflects `main` after v1.6.0 (released 2026-10-20) and the v1.7.0 release candidates.
+**Last updated:** October 28, 2026. Reflects `main` after v1.7.0 (released 2026-10-28).
 
 The authoritative plan is the [GitHub milestones](https://github.com/GlomarGadaffi/pocket-dial/milestones). This page summarises them. Milestone contents move as work lands; the issue tracker is always newer than this page.
 
@@ -11,20 +11,20 @@ The authoritative plan is the [GitHub milestones](https://github.com/GlomarGadaf
 | Milestone | Theme | State |
 |---|---|---|
 | v1.6.0 | Safe to leave running | Released 2026-10-20 |
-| v1.7.0 | Every call leg torn down exactly once | Release candidates out (rc.1, rc.2). No open issues. Scope freezes 2026-11-06; release is planned for 2026-11-10 |
+| v1.7.0 | Every call leg torn down exactly once | Released 2026-10-28 |
 | v1.8.0 | No crashes under memory pressure | Next. Open, in progress |
 | v1.9.0 | Green means something | Open |
 | v1.9.0 | Proved on hardware | Open |
 | v2.0.0 | Production release | Open. Gated by the release-gates issue ([#1050](https://github.com/GlomarGadaffi/pocket-dial/issues/1050)) |
 | Post-2.0 | Feature backlog, MixBus conference quality, transport security extras | Not scheduled |
 
-No dates are promised beyond the v1.7.0 freeze and release above.
+No dates are promised for later milestones.
 
 ---
 
 ## v1.7.0: every call leg torn down exactly once
 
-Complete as far as the tracker goes (0 open issues). It covers call parking (orbits `700`-`709`), hold and resume, session timers, and the teardown fixes that give the milestone its name. What remains is the freeze and the release.
+Released 2026-10-28 with no open issues. It covers call parking (orbits `700`-`709`), hold and resume, session timers, and the teardown fixes that give the milestone its name. See [Changelog](Changelog) for what shipped.
 
 ---
 
